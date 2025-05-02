@@ -6,7 +6,7 @@ https://github.com/frankaemika/franka_ros2/blob/humble/README.md
 ```
 sudo apt install ros-dev-tools
 ```
-Installing the Desktop or Bare Bones should automatically source the ROS2 environment but, under some circumstances you may need to do this again:
+**Installing the Desktop or Bare Bones should automatically source the ROS2 environment but, under some circumstances you may need to do this again:**
 
 ```
 source /opt/ros/humble/setup.sh
@@ -25,7 +25,7 @@ cd ~/franka_ros2_ws  # not into src
 ```
 vcs import src < src/franka.repos --recursive --skip-existing
 ```
-**Detect and install project dependencies**
+# **Detect and install project dependencies**
 ```
 rosdep install --from-paths src --ignore-src --rosdistro humble -y
 ```
@@ -45,7 +45,7 @@ sudo rosdep init
 rosdep update
 ```
 내 문제의 경우 이전 에러코드의 지침에 따라 `rosdep install -i --from-path src --rosdistro humble -y`
-를 실행하면 아래와 같은 에러가 떴는데,
+를 실행하면 아래와 같은 에러가 떴는데,문제가 있는 패키지를 삭제(아래의 경우 `ros-humble-franka-description`)하여도 또다른 문제 패키지가 오류로 등장하였다.
 ```
 rosdep install -i --from-path src --rosdistro humble -y
 executing command [sudo -H apt-get install -y ros-humble-franka-description]
@@ -54,66 +54,70 @@ E: dpkg was interrupted, you must manually run 'sudo dpkg --configure -a' to cor
 ERROR: the following rosdeps failed to install
   apt: command [sudo -H apt-get install -y ros-humble-franka-description] failed
 ```
+## 해결방법
 
-이 에러의 해결방법은 다음과 같다.
-1. dpkg 설정 재개 : 중단된 설치/제거 과정을 마무리합니다
-`sudo dpkg --configure -a`
-
-2. 손상된 종속성 정리 : 깨진 패키지나 누락된 의존성을 자동으로 설치·수정합니다.
-`sudo apt-get install -f`
-
-3. 패키지 인덱스 갱신
-
-`sudo apt-get update`
-
-4. franka 라이브러리 설치 재시도
-
-`sudo apt-get install -y ros-humble-libfranka`
-
-5. rosdep 로 다시 설치: 작업 공간 루트에서
-
-`rosdep update`
-`rosdep install --from-paths src --ignore-src -r -y`
-
-그러나 계속해서 dpkg 작업이 제대로 진행되지 않고 멈추는 문제가 발생했다.
-다음과 같이 문제가 되었던 패키지를 삭제하고, 재설치한 후에 다시 dpkg를 진행하였다.
+### 1. dpkg·apt 프로세스 종료 & 잠금 파일 제거
+```
+sudo killall dpkg apt apt-get || true
+sudo rm -f /var/lib/dpkg/lock-frontend \
+          /var/lib/dpkg/lock \
+          /var/cache/apt/archives/lock
+```
+###  2. 디스크 여유 공간 확인 및 캐시 비우기
+```
+df -h
+sudo apt-get clean
+```
+### 3. dpkg 상태 파일 복구
+```
+sudo cp /var/lib/dpkg/status /var/lib/dpkg/status.bak
+sudo cp /var/lib/dpkg/status-old /var/lib/dpkg/status
+```
+###  4. 반쪽 설치된 패키지 확인
+```
+echo "=== 반쪽 설치된 패키지 목록 ==="
+dpkg -l | grep -E '^(iU|iF|H|RC)'
+```
+###  5. 문제 패키지 강제 제거 (모두 한 번에)
+```
+dpkg -l \
+  | grep -E '^(iU|iF|H|RC)' \
+  | awk '{print $2}' \
+  | xargs sudo dpkg --remove --force-remove-reinstreq 
+```
+개별적으로 삭제도 가능하다.
 ```
 sudo dpkg --remove --force-remove-reinstreq ros-humble-franka-description
-
 ```
-dpkg code를 실행한다.
+###  6. 깨진 의존성 복구 & 설정 마무리
 ```
-sudo rm -f /var/lib/dpkg/lock-frontend /var/lib/dpkg/lock \
-         /var/cache/apt/archives/lock
-sudo apt-get install -f
+sudo apt-get install -f -y
 sudo dpkg --configure -a
-
 ```
-그다음 다시 패키지를 설치해준다.
+###  7. APT 캐시·리스트 초기화 & 업데이트
 ```
+sudo rm -rf /var/lib/apt/lists/*
 sudo apt-get update
-sudo apt-get install ros-humble-franka-description
 ```
+###  8. Universe 저장소 활성화 & ROS 2 apt 설정
+```
+sudo apt-add-repository universe -y
+sudo apt-get update
 
-그런데 이번에는 또다른 패키지에 대해 오류가 떴다.
-```
-executing command [sudo -H apt-get install -y ros-humble-ros-gz]
-E: Could not get lock /var/lib/dpkg/lock-frontend. It is held by process 49439 (apt-get)
-N: Be aware that removing the lock file is not a solution and may break your system.
-E: Unable to acquire the dpkg frontend lock (/var/lib/dpkg/lock-frontend), is another process using it?
-ERROR: the following rosdeps failed to install
-  apt: command [sudo -H apt-get install -y ros-humble-ros-gz] failed
-```
-이전 방식과 동일하게 삭제와 재설치를 적용한 패키지는 다음과 같다. 
-```
-sudo dpkg --remove --force-remove-reinstreq ros-humble-ros-gz
-sudo dpkg --remove --force-remove-reinstreq libignition-gazebo6-dev
-sudo dpkg --remove --force-remove-reinstreq ros-humble-franka-description
-sudo dpkg --remove --force-remove-reinstreq ros-humble-ros2controlcli
-sudo dpkg --remove --force-remove-reinstreq ros-humble-pinocchio
+sudo apt-get install -y curl gnupg lsb-release
+sudo curl -sSL https://raw.githubusercontent.com/ros/rosdistro/master/ros.key \
+  -o /usr/share/keyrings/ros-archive-keyring.gpg
 
-```
+echo "deb [signed-by=/usr/share/keyrings/ros-archive-keyring.gpg] \
+  http://packages.ros.org/ros2/ubuntu $(lsb_release -cs) main" \
+  | sudo tee /etc/apt/sources.list.d/ros2.list > /dev/null
 
+sudo apt-get update
+```
+###  9. rosdep 재실행
+```
+rosdep install --from-paths src --ignore-src --rosdistro humble -y
+```
 
 **Build**
 ```
