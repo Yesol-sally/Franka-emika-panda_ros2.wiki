@@ -81,6 +81,7 @@ ERROR: the following rosdeps failed to install
 sudo dpkg --remove --force-remove-reinstreq ros-humble-franka-description
 
 ```
+dpkg code를 실행한다.
 ```
 sudo rm -f /var/lib/dpkg/lock-frontend /var/lib/dpkg/lock \
          /var/cache/apt/archives/lock
@@ -103,7 +104,7 @@ E: Unable to acquire the dpkg frontend lock (/var/lib/dpkg/lock-frontend), is an
 ERROR: the following rosdeps failed to install
   apt: command [sudo -H apt-get install -y ros-humble-ros-gz] failed
 ```
-삭제와 재설치를 적용한 패키지는 다음과 같다. 
+이전 방식과 동일하게 삭제와 재설치를 적용한 패키지는 다음과 같다. 
 ```
 sudo dpkg --remove --force-remove-reinstreq ros-humble-ros-gz
 sudo dpkg --remove --force-remove-reinstreq libignition-gazebo6-dev
