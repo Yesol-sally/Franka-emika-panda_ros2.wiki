@@ -2,8 +2,8 @@
   * https://puzzling-cashew-c4c.notion.site/ROS-2-for-G-Camp-6f86b29e997e445badb69cc0af825a71
 * workspace, package 생성
   * https://github.com/CDSL-UoS/Study_ROS2_2024-1/blob/main/add01-How-to-make-ROS2-Workspace.md
-# ROS 2 기본구조
-## workspace 기본구조
+## ROS 2 기본구조
+### workspace 기본구조
 ```
 my_workspace/
 ├── src/
@@ -31,7 +31,7 @@ my_workspace/
 * 빌드 또는 실행과정에서 발생한 로그파일들이 저장된다. 빌드오류/경고/실행 중 발생한 문제등을 추적하는데 유용하다.
 * 각 빌드 및 실행 박업의 로그파일들이 날짜 및 시간별로 저장된다.
 
-## package 기본구조
+### package 기본구조
 ```
 my_package/
 ├── CMakeLists.txt
@@ -101,7 +101,7 @@ my_package/
 
 비유를 들자면, **xml은 재료, CmakeList는 조리법**
 
-## ROS 2에서의 **Build** vs **Compile** 차이
+### ROS 2에서의 **Build** vs **Compile** 차이
 
 
 | 구분        | Compile (컴파일)                                    | Build (빌드)                                                |
