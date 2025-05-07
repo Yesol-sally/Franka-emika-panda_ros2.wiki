@@ -2,7 +2,7 @@
   * https://puzzling-cashew-c4c.notion.site/ROS-2-for-G-Camp-6f86b29e997e445badb69cc0af825a71
 * workspace, package 생성
   * https://github.com/CDSL-UoS/Study_ROS2_2024-1/blob/main/add01-How-to-make-ROS2-Workspace.md
-## ROS 2 기본구조
+## [ROS2 기본구조]
 ### workspace 기본구조
 ```
 my_workspace/
@@ -61,7 +61,7 @@ my_package/
 **6. 기타**
 * 기본 구조외에도, `config`폴더 안의 yaml`파일, `rviz`폴더의 `rviz`파일, `urdf, xacro`파일이 있다.
 
-## ros2 build 과정
+## [ROS2 build 과정]
 ```
 **요약:**
 * package.xml = “이 패키지는 어떤 빌드시스템과 어떤 다른 패키지에 의존하는가”를 colcon/ament 에게 알려준다.
