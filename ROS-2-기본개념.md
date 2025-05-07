@@ -11,7 +11,7 @@ my_workspace/
 ├── install/
 └── log/
 ```
-이때, build, install, log 파일의 경우 `colcon build`에 의해 자동으로 생성되는 파일이다.
+이때, `build`, `install`, `log` 파일의 경우 `colcon build`에 의해 자동으로 생성되는 파일이다.
 
 **1. src(source)**
 * 패키지의 소스코드, message/service 등의 정의, 실행파일 포함
@@ -62,8 +62,8 @@ my_package/
 * 기본 구조외에도, `config`폴더 안의 yaml`파일, `rviz`폴더의 `rviz`파일, `urdf, xacro`파일이 있다.
 
 ## [ROS2 build 과정]
+**요약**
 ```
-**요약:**
 * package.xml = “이 패키지는 어떤 빌드시스템과 어떤 다른 패키지에 의존하는가”를 colcon/ament 에게 알려준다.
 
 * CMakeLists.txt = “colcon이 설정해 준 환경에서 이 패키지를 어떻게 컴파일·링크할 것인가”를 CMake 에게 알려준다
