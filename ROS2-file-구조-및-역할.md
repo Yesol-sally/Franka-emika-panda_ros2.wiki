@@ -5,7 +5,7 @@ https://github.com/frankaemika/franka_ros2
 <img src="https://github.com/user-attachments/assets/c4a9ae91-7fe5-4618-835f-b22291bad876" width = "200" height = "500">
 <img src = "https://github.com/user-attachments/assets/b4764d77-73f9-47cd-97ac-bd5974e938d1" width = "200" height = "500">
 
-## 1) franka_example_controllers
+# 1) franka_example_controllers
 ```
 franka_example_controllers/
 ├── .vscode/
@@ -16,7 +16,7 @@ franka_example_controllers/
 └── package.xml
 ```
 
-### 1-1) vscode.
+## 1-1) vscode.
 이 폴더는 **VS Code를 편리하게 쓰기 위한 IDE(Visual Studio Code) 설정**으로, 워크스페이스를 열면,  VS Code Python/C++ 확장, CMake Tools 확장, Dev Container 확장 등에 의해서 자동으로 생성된다.
 
 위 폴더에는 c_cpp_properties.json 및 setting.json이 존재한다.
@@ -24,7 +24,7 @@ franka_example_controllers/
   - YAML 모델이 JSON 보다 좀 더 복잡하기 때문에 파싱하고 생성하는데 YAML이 더 느리다.
     - 출처: [https://inpa.tistory.com/entry/YAML-📚-yaml-개념-문법-이해하기-💯-총정리](https://inpa.tistory.com/entry/YAML-%F0%9F%93%9A-yaml-%EA%B0%9C%EB%85%90-%EB%AC%B8%EB%B2%95-%EC%9D%B4%ED%95%B4%ED%95%98%EA%B8%B0-%F0%9F%92%AF-%EC%B4%9D%EC%A0%95%EB%A6%AC) [Inpa Dev 👨‍💻:티스토리]
 
-**c_cpp_properties.json**
+### c_cpp_properties.json
 
 VS Code가 어떤 경로에서 헤더를 찾고 어떤 언어 표준으로 코드를 분석할지 알려주는 역할을 한다.
 ```json
@@ -53,7 +53,7 @@ VS Code가 어떤 경로에서 헤더를 찾고 어떤 언어 표준으로 코�
 
 ```
 
-**setting.json**
+### setting.json
 
 VS Code 내부 Python 확장의 동작을 세밀하게 조정한다.
 ROS 2 패키지 설치 시 생성된 Python 모듈(.dist-packages)을
@@ -79,23 +79,11 @@ VS Code가 인식하게 해서 import franka_gripper 등 자동완성,정적 타
 - `analysis.extraPaths`: 정적 분석(pyright 등)에 포함할 경로
 
 
-### 1-2) /include(.hpp), /src(.cpp)
-**cartesian_orientation_example_controller.hpp**
+## 1-2) /include(.hpp), /src(.cpp)
+
+### cartesian_orientation_example_controller.hpp
 
 <img src = "https://github.com/user-attachments/assets/f8af1742-ad6e-46aa-bd76-f10611ad5270" width = "600" height = "600">
-
-```cpp
-#pragma once
-```
-
-위 코드는 해더가 중복되는 것을 방지한다.
-
-```cpp
-using CallbackReturn = rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface::CallbackReturn; 
-```
-using 을 쓰면 alias와 같이 타입에 대해 별칭을 붙일 수 있다. 
-`rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface::CallbackReturn`는 Type을 뜻한다.
-
 
 ### C++에서 `::` 와 `:` 의 역할
 
@@ -122,10 +110,20 @@ using 을 쓰면 alias와 같이 타입에 대해 별칭을 붙일 수 있다.
 **2. 상속·초기화 리스트의 `:`**
 
 - **클래스 상속**  
-  ```cpp
+```cpp
   // Derived는 Base를 상속한다.
   class Derived : public Base { ... };
 ```
+
+
+### `std::` 의 역할
+
+**네임스페이스(namespace) 지정자**  
+   - C++ 표준 라이브러리의 모든 식별자(함수·클래스·상수 등)는 **`std`**라는 네임스페이스 안에 들어 있습니다.  
+   - `std::`를 붙인다는 건 “표준 라이브러리(`std`) 안의 ○○를 쓰겠다”는 의미입니다.
+
+
+### namespace 란? 
 
 ```cpp
 namespace franka_example_controllers {
@@ -152,11 +150,21 @@ namespace B {
 출처: https://blockdmask.tistory.com/474 [가면 뒤의 기록:티스토리]
 ```
 
-### `std::` 의 역할
 
-**네임스페이스(namespace) 지정자**  
-   - C++ 표준 라이브러리의 모든 식별자(함수·클래스·상수 등)는 **`std`**라는 네임스페이스 안에 들어 있습니다.  
-   - `std::`를 붙인다는 건 “표준 라이브러리(`std`) 안의 ○○를 쓰겠다”는 의미입니다.
+### hpp 코드 분석
+
+```cpp
+#pragma once
+```
+
+위 코드는 해더가 중복되는 것을 방지한다.
+
+```cpp
+using CallbackReturn = rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface::CallbackReturn; 
+```
+using 을 쓰면 alias와 같이 타입에 대해 별칭을 붙일 수 있다. 
+`rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface::CallbackReturn`는 Type을 뜻한다.
+
 
 
 `class CartesianOrientationExampleController : public controller_interface::ControllerInterface`는
@@ -204,13 +212,113 @@ private:
 `private:` 에 해당하는 것은 클래스 내부에서만 접근·수정 가능한 함수나 메서드, 변수를 나열한다.
 
 
-**cartesian_orientation_example_controller.cpp**
+### cartesian_orientation_example_controller.cpp (1)
+```
+#include <franka_example_controllers/cartesian_orientation_example_controller.hpp>
+#include <franka_example_controllers/default_robot_behavior_utils.hpp>
+
+#include <cassert>
+#include <cmath>
+#include <exception>
+#include <string>
+
+namespace franka_example_controllers {
+```
+
+cpp의 `namespace`의 이름은 hpp의 namespace의 이름과 동일해야 한다. 컴파일 또는 링크 과정에서 정의된 함수나 클래스로 인식되기 위해.
+실제로 위 cpp코드에서 적용된 해더파일 `<franka_example_controllers/cartesian_orientation_example_controller.hpp>`의 namespace도 
+`franka_example_controllers`인것을 알수있다.
+
+`#include <franka_example_controllers/default_robot_behavior_utils.hpp>`는 namespace 이름이 다른데 왜그럴까?
+
+**사실 namespace를 꼭 사용하지는 않아도 된다.**
+
+위 hpp코드는 기본 충돌동작 설정코드이다. 이것은 실제 cpp 코드 상에서 아래와 같이 구현이 되고 있다. 또는 namespace로 묶을 수도 있다.
+```cpp
+  auto request = DefaultRobotBehavior::getDefaultCollisionBehaviorRequest();
+
+  namespace DefaultRobotBehavior{
+...
+  auto request = getDefaultCollisionBehaviorRequest();
+}
+```
+
+**`using`의 구체적인 사용법**
+
+C++에서 `using`은 크게 **별칭(alias)** 과 **선언(declaration)/지시자(directive)** 두 가지 용도로 쓰입니다.  
+
+1. 타입·심볼 별칭(alias)
+
+```cpp
+using NewName = Existing::Very::Long::Name;
+```
+- Existing::Very::Long::Name 이라는 타입을 NewName 이라고 짧게 쓰겠다는 의미
+
+2. using 지시자(using directive)
+```cpp
+// 네임스페이스 전체를 현재 스코프로 끌어들이는 경우
+using namespace DefaultRobotBehavior;
+getDefaultCollisionBehaviorRequest();  // DefaultRobotBehavior:: 없이 호출
+```
+- DefaultRobotBehavior 의 모든 함수와 변수를 namespace없이 사용할 수 있게 함
+
+### cartesian_orientation_example_controller.cpp (2)
+```cpp
+controller_interface::InterfaceConfiguration
+CartesianOrientationExampleController::command_interface_configuration() const {
+  controller_interface::InterfaceConfiguration config;
+  config.type = controller_interface::interface_configuration_type::INDIVIDUAL;
+  config.names = franka_cartesian_pose_->get_command_interface_names();
+
+  return config;
+}
+
+controller_interface::InterfaceConfiguration
+CartesianOrientationExampleController::state_interface_configuration() const {
+  controller_interface::InterfaceConfiguration config;
+  config.type = controller_interface::interface_configuration_type::INDIVIDUAL;
+  config.names = franka_cartesian_pose_->get_state_interface_names();
+
+  config.names.push_back(arm_id_ + "/robot_time");
+  return config;
+}
+```
+
+- `controller_interface::InterfaceConfiguration` 은 리턴 타입(return type) 입니다.
+
+  ROS 2의 controller_interface 패키지에서 제공하는 구조체(struct) 로, type 필드 (어떤 방식으로 인터페이스를 고를지) names 필드 (인터페이스 이름 목록) 를 담고 있습니다.
+
+- `CartesianOrientationExampleController::`
+  이 함수가 CartesianOrientationExampleController 클래스에 속해 있다”를 나타냅니다.
+
+- `const` : 클래스 내부 상태(멤버 변수)를 변경하지 않도록 하는 메서드 입니다.
+
+- `  controller_interface::InterfaceConfiguration config;`
+  config라는 이름의 InterfaceConfiguration 구조체 변수를 스택에 만듭니다.
+  C++에서는 이처럼 구조체나 클래스를 선언만 하면, 내부 필드들은 자동으로 기본값(빈 문자열 리스트 등)으로 초기화됩니다.
+
+- `config.names = franka_cartesian_pose_->get_command_interface_names();`
+  names는 std::vector<std::string> 타입입니다(문자열 목록). 
+  franka_cartesian_pose_는 Cartesian Pose 제어를 담당하는 객체로, 그 객체가 “내가 지원하는 명령 인터페이스 이름들”을 알아서 모아 줍니다.
+  이때 franka_cartesian_pose_의 내부 함수 get_command_interface_names() 를 실행한 결과를 config.names 저장합니다.
+
+- `return config`
+  완성된 config 구조체를 ROS 2 컨트롤러 매니저에게 돌려줍니다.
+
+- **`->**
+  - `ptr->member ≡ (*ptr).member` 으로, 스마트 포인터 라고 불린다.
+  - `franka_cartesian_pose_->get_command_interface_names();`에서는, franka_cartesian_pose_의 함수 get_command_interface_names()를 실행한다.
 
 
+### cartesian_orientation_example_controller.cpp (3)
+### cartesian_orientation_example_controller.cpp (4)
+### cartesian_orientation_example_controller.cpp (5)
+### cartesian_orientation_example_controller.cpp (6)
 
 
-### CMakeLists.txt
+## CMakeLists.txt
 
-### franka_example_controllers.xml
 
-### package.xml
+## franka_example_controllers.xml
+
+## package.xml
