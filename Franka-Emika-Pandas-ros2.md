@@ -54,31 +54,31 @@ E: dpkg was interrupted, you must manually run 'sudo dpkg --configure -a' to cor
 ERROR: the following rosdeps failed to install
   apt: command [sudo -H apt-get install -y ros-humble-franka-description] failed
 ```
-## 해결방법
+### 해결방법
 
-### 1. dpkg·apt 프로세스 종료 & 잠금 파일 제거
+** 1. dpkg·apt 프로세스 종료 & 잠금 파일 제거**
 ```
 sudo killall dpkg apt apt-get || true
 sudo rm -f /var/lib/dpkg/lock-frontend \
           /var/lib/dpkg/lock \
           /var/cache/apt/archives/lock
 ```
-###  2. 디스크 여유 공간 확인 및 캐시 비우기
+**2. 디스크 여유 공간 확인 및 캐시 비우기**
 ```
 df -h
 sudo apt-get clean
 ```
-### 3. dpkg 상태 파일 복구
+**3. dpkg 상태 파일 복구**
 ```
 sudo cp /var/lib/dpkg/status /var/lib/dpkg/status.bak
 sudo cp /var/lib/dpkg/status-old /var/lib/dpkg/status
 ```
-###  4. 반쪽 설치된 패키지 확인
+**4. 반쪽 설치된 패키지 확인**
 ```
 echo "=== 반쪽 설치된 패키지 목록 ==="
 dpkg -l | grep -E '^(iU|iF|H|RC)'
 ```
-###  5. 문제 패키지 강제 제거 (모두 한 번에)
+**5. 문제 패키지 강제 제거 (모두 한 번에)**
 ```
 dpkg -l \
   | grep -E '^(iU|iF|H|RC)' \
@@ -89,17 +89,17 @@ dpkg -l \
 ```
 sudo dpkg --remove --force-remove-reinstreq ros-humble-franka-description
 ```
-###  6. 깨진 의존성 복구 & 설정 마무리
+**6. 깨진 의존성 복구 & 설정 마무리**
 ```
 sudo apt-get install -f -y
 sudo dpkg --configure -a
 ```
-###  7. APT 캐시·리스트 초기화 & 업데이트
+**7. APT 캐시·리스트 초기화 & 업데이트**
 ```
 sudo rm -rf /var/lib/apt/lists/*
 sudo apt-get update
 ```
-###  8. Universe 저장소 활성화 & ROS 2 apt 설정
+**8. Universe 저장소 활성화 & ROS 2 apt 설정**
 ```
 sudo apt-add-repository universe -y
 sudo apt-get update
@@ -114,11 +114,11 @@ echo "deb [signed-by=/usr/share/keyrings/ros-archive-keyring.gpg] \
 
 sudo apt-get update
 ```
-###  9. rosdep 재실행
+**9. rosdep 재실행**
 ```
 rosdep install --from-paths src --ignore-src --rosdistro humble -y
 ```
-
+---
 **Build**
 ```
 # use the --symlinks option to reduce disk usage, and facilitate development.
