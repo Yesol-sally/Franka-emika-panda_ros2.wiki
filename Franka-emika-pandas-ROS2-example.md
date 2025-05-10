@@ -1,9 +1,109 @@
 이 문서는 아래의 코드를 기반으로 ROS2 파일의 역할/구조를 설명합니다.
 
-https://github.com/frankaemika/franka_ros2
+[1] https://github.com/frankaemika/franka_ros2
+
+패키지에 대한 설명은 아래의 사이트를 참고해주세요.
+
+[2] https://frankaemika.github.io/docs/franka_ros2.html
+
+# 기본 작동방식
+본 문서에서는 Cartesian Orientation Example 코드를 기반으로 기초 코드를 살펴보고자 합니다.
+
+공식 사이트 [2]에서는 로봇의 시뮬레이션 튜토리얼로써 `franka bringup` 패키지의 launch 파일을 실행하도록 설명하고 있습니다.
+```
+ros2 launch franka_bringup cartesian_orientation_example_controller.launch.py arm_id:=fr3 robot_ip:=<fci-ip>
+```
+
+또한 이 launch 파일에서는 `franka_example_controllers` 패키지의 `cartesian_orientation_example_controller.cpp`의 기능을 하는 컨트롤러가 spawn 됩니다.
+```
+Node(
+  package='controller_manager',
+  executable='spawner',
+  arguments=['cartesian_orientation_example_controller'],
+  output='screen',
+),
+```
+* `package = 'controller_manager'`
+→ ROS 2 패키지 중 “controller_manager”
+
+* `executable = 'spawner'`
+→ 그 패키지에 들어 있는 바이너리(spawner)를 실행하라는 뜻
+
+* `arguments = ['cartesian_orientation_example_controller']`
+→ spawner 프로그램에 “이름(name)이 cartesian_orientation_example_controller 인 컨트롤러를 로드해 달라” 고 전달
+
+위 코드는 `ros2 run controller_manager spawner cartesian_orientation_example_controller` 명령어와 동일한 역할을 합니다.
+명령어 수행 시, 다음과 같은 기능을 수행합니다.
+
+> 1. **controller_manager** 프로세스가 **pluginlib**에 “cartesian_orientation_example_controller 라는 이름의 플러그인 클래스 로드해 줘” 요청
+> 2. pluginlib는 설치된 franka_example_controllers_plugins.xml 에서 <class name="cartesian_orientation_example_controller"> 항목을 찾고, 매핑된 .so 파일에서 C++ 클래스를 동적 로드
+> 3. 컨트롤러 객체 생성 → on_init() → on_configure() → on_activate() → 매 주기 update()
+
+즉: launch 파일의 Node(executable='spawner', …) 은
+→ “controller_manager 안에 플러그인 객체를 생성(spawn)하라”는 명령을 내리는 역할을 합니다.
+
+
+* 이때, **spawner** 는 ros2에서 제공하는 **controller manager** 패키지 사용 시, 플러그인 클래스(컨트롤러)를 불러오는 기능을 합니다.
+
+* **pluginlib** 는 런타임에 클래스(플러그인)를 동적으로 로드”하기 위한 라이브러리 입니다.
+
+## Controller manager
+'Controller Manager is the main component in the ros2_control framework. 
+It manages lifecycle of controllers, access to the hardware interfaces and offers services to the ROS-world.'
+
+https://control.ros.org/humble/doc/ros2_control/controller_manager/doc/userdoc.html
+
+ros2의 controller manager는 말 그대로 제어기 간의 연결/관리 역할을 합니다.
+
+또한 기존 ros2의 통신은 개별적인 프로세스 실행이 되지만, ros2 controller manager의 spawner를 사용하면 하나의 프로세스로 동작이 가능합니다.
+
+| 구분                | 일반 노드 실행                                | 스폰 (spawn)                                   |
+| ------------------- | --------------------------------------------- | ----------------------------------------------- |
+| 실행 단위           | 독립적인 프로세스                             | `controller_manager` 프로세스 안의 **플러그인**    |
+| 커맨드/launch 사용  | `ros2 run <pkg> <exe>`, `Node(...)`           | `ros2 run controller_manager spawner <name>`    |
+| 라이프사이클 관리   | launch가 start/stop                           | `controller_manager`가 configure→activate 관리  |
+| 실시간 제어 주기 보장 | 노드별 스케줄러에 의존                         | 중앙 매니저가 실시간 스케줄링 관리               |
+| 하드웨어 인터페이스 | 토픽·서비스·액션 통해 간접 제어               | `ros2_control_node`의 인터페이스 직접 loan       |
+| 유연성              | 코드 재빌드 없이 노드 교체 가능                | 플러그인 XML 수정·install 후 launch만 변경       |
+
+
+
+## pluginlib
+ros2 controller manager에서 spawn 시에, 플러그인 클래스를 불러오기 위해 사용되는 라이브러리 입니다.
+https://docs.ros.org/en/humble/Tutorials/Beginner-Client-Libraries/Pluginlib.html
+
+이때 플러그인 클래스를 찾기 위해 어떤 .so 라이브러리에 어떤 C++ 클래스를 담아두었는지(XML로) 찾고 런타임에 객체를 생성해 줍니다.
+
+> 1. 런타임에 pluginlib가 plugins.xml 을 읽어 <class name="…"> 항목 파싱
+> 2. controller_manager 같은 클라이언트가 “이름(name)으로 로드해 달라” 요청
+> 3. pluginlib가 해당 .so에서 그 C++ 클래스를 찾아 인스턴스 생성
+
+여기서, 주목할 점이 한가지 있습니다. 바로 xml 파일에서 플러그인 클래스를 찾는다는 점 입니다.
+
+실제로 `franka_example_controllers` 패키지를 보면, xml 파일이 2개인데 그 이유가 바로 pluginlib 이 사용할 정보를 제공하는 plugin xml 파일이 존재하기 때문입니다.
+
+controller manager 사용 시 추가적으로 작성할 부분은 xml 파일로, CMakeLists 등에서 추가작성 되어야 할 내용은 없습니다.
+
+## Package file
+이 부분은 아래의 사이트의 내용을 정리한 것입니다.
+- [출처] [022 패키지 파일 (환경 설정, 빌드 설정) (오픈소스 소프트웨어 & 하드웨어: 로봇 기술 공유 카페 (오로카))](https://cafe.naver.com/openrt/24422) | 작성자 [표윤석](https://cafe.naver.com/openrt.cafe?iframe_url=%2Fca-fe%2Fcafes%2F25572101%2Fmembers%2FBYP3EQTyF498tje8XzmemQ)
+
+Package 파일에는 패키지 설정파일 `package.xml`, 빌드 설정 파일 `CMakeLists.txt`, 파이썬 패키지 설정 파일 `setup.py`, 파이썬 패키지 환경 설정 파일 `setup.cfg`, RQt 플러그인 설정 파일 `plugin.xml`, 패키지 변경로그 파일 `CHANGELOG.rst`, 라이선스 파일 `LICENSE`, 패키지 설명 파일 `README.md` 등이 있습니다.
+간단히 3가지 파일에 대해서만 기능을 확인해보겠습니다.
+
+### package.xml
+
+
+
+### plugins.xml 
+
+### CmakeLists.txt
+
+
 
 <img src="https://github.com/user-attachments/assets/c4a9ae91-7fe5-4618-835f-b22291bad876" width = "200" height = "500">
 <img src = "https://github.com/user-attachments/assets/b4764d77-73f9-47cd-97ac-bd5974e938d1" width = "200" height = "500">
+
 
 # 1) franka_example_controllers
 ```
@@ -306,11 +406,13 @@ CartesianOrientationExampleController::state_interface_configuration() const {
   완성된 config 구조체를 ROS 2 컨트롤러 매니저에게 돌려줍니다.
 
 - **`->**
-  - `ptr->member ≡ (*ptr).member` 으로, 스마트 포인터 라고 불린다.
-  - `franka_cartesian_pose_->get_command_interface_names();`에서는, franka_cartesian_pose_의 함수 get_command_interface_names()를 실행한다.
+  - `ptr->member ≡ (*ptr).member` 으로, 스마트 포인터 라고 불립니다.
+  - `franka_cartesian_pose_->get_command_interface_names();`에서는, franka_cartesian_pose_의 함수 get_command_interface_names()를 실행합니다.
 
 
 ### cartesian_orientation_example_controller.cpp (3)
+
+
 ### cartesian_orientation_example_controller.cpp (4)
 ### cartesian_orientation_example_controller.cpp (5)
 ### cartesian_orientation_example_controller.cpp (6)
