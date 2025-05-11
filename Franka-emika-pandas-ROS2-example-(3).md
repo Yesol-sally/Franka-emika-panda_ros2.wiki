@@ -56,13 +56,13 @@ VS Code가 어떤 경로에서 헤더를 찾고 어떤 언어 표준으로 코�
       "includePath": [
         "/home/airplon/.../install/franka_robot_state_broadcaster/include/**",
         "/home/airplon/.../install/franka_example_controllers/include/**",
-        // (중략) …
+        
         "/usr/include/**"
       ],
       "compilerPath": "/usr/bin/gcc",
-      "intelliSenseMode": "gcc-x64", #분석엔진모드
-      "cStandard": "gnu11", ##c언어 표준버전
-      "cppStandard": "c++14" ##cpp 표준버전
+      "intelliSenseMode": "gcc-x64",
+      "cStandard": "gnu11",
+      "cppStandard": "c++14"
     }
   ],
   "version": 4
