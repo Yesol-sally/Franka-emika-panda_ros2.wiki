@@ -36,17 +36,18 @@ Node(
 위 코드는 `ros2 run controller_manager spawner cartesian_orientation_example_controller` 명령어와 동일한 역할을 합니다.
 명령어 수행 시, 다음과 같은 기능을 수행합니다.
 
-> 1. **controller_manager** 프로세스가 **pluginlib**에 “cartesian_orientation_example_controller 라는 이름의 플러그인 클래스 로드해 줘” 요청
+> 1. **controller_manager**가 **pluginlib**에 “cartesian_orientation_example_controller 라는 이름의 플러그인 클래스 로드해 줘” 요청
 > 2. pluginlib는 설치된 franka_example_controllers_plugins.xml 에서 <class name="cartesian_orientation_example_controller"> 항목을 찾고, 매핑된 .so 파일에서 C++ 클래스를 동적 로드
-> 3. 컨트롤러 객체 생성 → on_init() → on_configure() → on_activate() → 매 주기 update()
+> 3. 컨트롤러 객체 생성 → **controller_manager**가 on_init() → on_configure() → on_activate() → 매 주기 update() 를 통해 제어기 동작
 
-즉: launch 파일의 Node(executable='spawner', …) 은
+즉 launch 파일의 Node(executable='spawner', …) 은
 → “controller_manager 안에 플러그인 객체를 생성(spawn)하라”는 명령을 내리는 역할을 합니다.
 
-
-* 이때, **spawner** 는 ros2에서 제공하는 **controller manager** 패키지 사용 시, 플러그인 클래스(컨트롤러)를 불러오는 기능을 합니다.
+* 이때, **spawner** 는 ros2에서 제공하는 **controller manager** 플러그인 사용 시, 플러그인 클래스(컨트롤러)를 불러오는 기능을 합니다.
 
 * **pluginlib** 는 런타임에 클래스(플러그인)를 동적으로 로드”하기 위한 라이브러리 입니다.
+
+* 이 ROS에서 사용되는 플러그인을 RQt라고 합니다.(문서 하단에 정리)
 
 ## Controller manager
 'Controller Manager is the main component in the ros2_control framework. 
