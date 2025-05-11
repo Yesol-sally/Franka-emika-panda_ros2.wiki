@@ -33,7 +33,7 @@ franka_example_controllers/
 > 4. controller_manager는 pluginlib이 만든 객체(인스턴스)를 받아서 라이프사이클 콜백을 호출하며 제어하게 된다.
 
 
-## 1-1) vscode.
+## 1-1) `vscode.`
 이 폴더는 **VS Code를 편리하게 쓰기 위한 IDE(Visual Studio Code) 설정**으로, 워크스페이스를 열면,  VS Code Python/C++ 확장, CMake Tools 확장, Dev Container 확장 등에 의해서 자동으로 생성된다.
 
 위 폴더에는 c_cpp_properties.json 및 setting.json이 존재한다.
@@ -41,7 +41,7 @@ franka_example_controllers/
   - YAML 모델이 JSON 보다 좀 더 복잡하기 때문에 파싱하고 생성하는데 YAML이 더 느리다.
     - 출처: [https://inpa.tistory.com/entry/YAML-📚-yaml-개념-문법-이해하기-💯-총정리](https://inpa.tistory.com/entry/YAML-%F0%9F%93%9A-yaml-%EA%B0%9C%EB%85%90-%EB%AC%B8%EB%B2%95-%EC%9D%B4%ED%95%B4%ED%95%98%EA%B8%B0-%F0%9F%92%AF-%EC%B4%9D%EC%A0%95%EB%A6%AC) [Inpa Dev 👨‍💻:티스토리]
 
-### c_cpp_properties.json
+### `c_cpp_properties.json`
 
 VS Code가 어떤 경로에서 헤더를 찾고 어떤 언어 표준으로 코드를 분석할지 알려주는 역할을 한다.
 ```json
@@ -70,7 +70,7 @@ VS Code가 어떤 경로에서 헤더를 찾고 어떤 언어 표준으로 코�
 
 ```
 
-### setting.json
+### `setting.json`
 
 VS Code 내부 Python 확장의 동작을 세밀하게 조정한다.
 ROS 2 패키지 설치 시 생성된 Python 모듈(.dist-packages)을
@@ -96,9 +96,7 @@ VS Code가 인식하게 해서 import franka_gripper 등 자동완성,정적 타
 - `analysis.extraPaths`: 정적 분석(pyright 등)에 포함할 경로
 
 
-## 1-2) /include(.hpp), /src(.cpp)
-
-### cartesian_orientation_example_controller.hpp
+## `cartesian_orientation_example_controller.hpp`
 
 <img src = "https://github.com/user-attachments/assets/f8af1742-ad6e-46aa-bd76-f10611ad5270" width = "600" height = "600">
 
@@ -229,7 +227,7 @@ private:
 `private:` 에 해당하는 것은 클래스 내부에서만 접근·수정 가능한 함수나 메서드, 변수를 나열한다.
 
 
-### cartesian_orientation_example_controller.cpp (1)
+## `cartesian_orientation_example_controller.cpp (1)`
 ```
 #include <franka_example_controllers/cartesian_orientation_example_controller.hpp>
 #include <franka_example_controllers/default_robot_behavior_utils.hpp>
@@ -279,7 +277,7 @@ getDefaultCollisionBehaviorRequest();  // DefaultRobotBehavior:: 없이 호출
 ```
 - DefaultRobotBehavior 의 모든 함수와 변수를 namespace없이 사용할 수 있게 함
 
-### cartesian_orientation_example_controller.cpp (2)
+## `cartesian_orientation_example_controller.cpp (2)`
 ```cpp
 controller_interface::InterfaceConfiguration
 CartesianOrientationExampleController::command_interface_configuration() const {
@@ -330,14 +328,10 @@ CartesianOrientationExampleController::state_interface_configuration() const {
 ### cartesian_orientation_example_controller.cpp (3)
 
 
-### cartesian_orientation_example_controller.cpp (4)
-### cartesian_orientation_example_controller.cpp (5)
-### cartesian_orientation_example_controller.cpp (6)
+## `cartesian_orientation_example_controller.cpp (4)`
+## `cartesian_orientation_example_controller.cpp (5)`
+## `cartesian_orientation_example_controller.cpp (6)`
 
 
-## CMakeLists.txt
+## `cartesian_orientation_example_controller.launch.py`
 
-
-## franka_example_controllers.xml
-
-## package.xml
