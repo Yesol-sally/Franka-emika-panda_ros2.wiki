@@ -50,13 +50,6 @@ franka_example_controllers/
 10. 패키지 등록                           `ament_package()`
 ```
 
-- Export 매크로 작성  `ament_export_`
-
-`ament_export_*` 계열 매크로는 **다른 패키지가** 이 패키지를 `find_package()` 할 때 필요한 헤더 경로, 라이브러리, 의존성 정보를 **자동으로 제공**해 주는 역할을 합니다.
-
-  - `ament_export_include_directories(...)`: 공개 헤더 경로 설정  
-  - `ament_export_libraries(...)`: 공개 라이브러리(타깃) 설정  
-  - `ament_export_dependencies(...)`: 이 패키지가 의존하는 다른 패키지들 설정
 
 ## `franka_bringup/`
 ```cmake
@@ -105,7 +98,7 @@ install(
 ```
 - `install(DIRECTORY …)`는 원본 폴더 구조 그대로를 `install/.../share/<패키지명>/` 위치로 복사합니다.
 - 이를 통해 ROS 2 런타임(런치, 파라미터 서버, URDF 로더 등)이 패키지 내부의 설정·런치 파일을 일관된 위치에서 찾도록 보장합니다.
-
+- 위 코드의 경우 지정한 폴더를 복붙하는 역할을 하지만, Target 빌드 후 실행파일이나 라이브러리를 복붙하기도 합니다.(다음 파일 참고)
 
 ```cmake
 # 8. (옵션) 빌드-테스트 설정
@@ -190,7 +183,7 @@ add_library(
         src/motion_generator.cpp
         src/move_to_start_example_controller.cpp)
 ```
-- add_library(<name> SHARED <sources>…)
+- `add_library(<name> SHARED <sources>…)`
   - `<name>`: 여기서는 `${PROJECT_NAME}` 즉 franka_example_controllers
   - `SHARED`: 공유 라이브러리(.so)로 빌드
   - `<sources>` 자리에 나열된 .cpp 파일들이 컴파일되어 하나의 라이브러리로 묶임
@@ -204,18 +197,21 @@ target_include_directories(
         ${EIGEN3_INCLUDE_DIRS}
 )
 ```
-- `${PROJECT_NAME}` : Target 지정
-- `include`
-- `${EIGEN3_INCLUDE_DIRS}`
+- Target 인`${PROJECT_NAME}`에 대해 `PUBLIC` 옵션으로 해더파일을 빌드하고, 
+- 이때 해더 파일의 경로는 `include`, `${EIGEN3_INCLUDE_DIRS}` 입니다.
 
-| 키워드      | 타깃 컴파일 시 사용 | 링크 대상에게 전파 | 주 용도                                       |
+  - ****Target****은 `add_library(my_lib …)` 로 생성된 라이브러리나 `add_executable(my_app …)` 로 생성된 실행 파일(노드)을 말합니다.
+
+- CMake는 **의존성 전파**를 자동화하기 위해 세 가지 가시성(visibility) 옵션을 구분합니다.
+
+| 키워드      | 타깃 컴파일 시 사용 | 링크 대상(downstream)에게 전파 | 주 용도                                       |
 |-----------|------------------|----------------|-------------------------------------------|
-| **PRIVATE**   | 예               | 아니오           | 해당 타깃 내부 구현에만 필요한 설정 (비공개)           |
-| **PUBLIC**    | 예               | 예               | 타깃 자체 + 이를 링크하는 모든 하위 타깃에 필요한 설정     |
-| **INTERFACE** | 아니오            | 예               | 타깃 자체 컴파일에는 사용 안 함. 오직 **하위 타깃**에만 전파 |
+| **PRIVATE**   | 예               | 아니오           | 해당 타깃 컴파일에서만  (비공개)           |
+| **PUBLIC**    | 예               | 예               | 타깃 컴파일 + 타깃을 링크하는 모든 하위 타깃에 전파     |
+| **INTERFACE** | 아니오            | 예               | 타깃 컴파일에는 사용하지 않고 오직 **하위 타깃**에만 전파 |
 
 ```cmake
-# 4-3. 링크할 의존성 지정
+# 5. (링크) 의존성 지정
 ament_target_dependencies(
         ${PROJECT_NAME}
         controller_interface
@@ -233,35 +229,41 @@ ament_target_dependencies(
 ```
 - `ament_target_dependencies(<target> <pkg_1> <pkg_2> …)`
   - find_package()로 찾은 패키지 중, 실제 컴파일·링크 단계에서 연결할 것들을 명시
-  - 자동으로 target_link_libraries(), include 경로 등을 설정
 
 ```cmake
-# 5. (옵션) pluginlib 등록
+# 6. (옵션) pluginlib 등록
 pluginlib_export_plugin_description_file(
-  controller_interface
-  franka_example_controllers.xml
+  controller_interface franka_example_controllers.xml
 )
 ```
+- `franka_example_controllers.xml`의 플러그인 설명 파일을 공유 디렉터리에 설치하고, 검색 가능하도록 속성 인덱스를 설정합니다.
+- 여기서 `controller_interface`는 `franka_example_controllers.xml`기반의 메타데이터에 함께 기록될 패키지 이름을 지정한 것 입니다.
 
 
 ```cmake
-# 6. 디렉토리 복사 규칙 작성
+# 7. 디렉토리 복사 규칙 작성
 install(
   TARGETS ${PROJECT_NAME}
     RUNTIME   DESTINATION bin
     ARCHIVE   DESTINATION lib
     LIBRARY   DESTINATION lib
 )
+```
 
+- 위 `install()`는 **빌드 결과물**을 최종 설치 트리에 복사하는 역할을 합니다. ROS 2 워크플로우에서 `colcon install`을 실행하면 이 규칙에 따라 파일이 배치되고, 런타임이나 downstream 패키지가 해당 위치를 참조하게 됩니다.
+- `RUNTIME`은 실행파일, `LIBRARY` 공유 라이브러리, `ARCHIVE` 정적 라이브러리이고 해당하는 파일 생성시 `DESTINATION bin` 의 경우 `install/bin/`에, `DESTINATION lib` 의 경우 `install/lib/`에 복사합니다.
+
+```cmake
+# 7. 디렉토리 복사 규칙 작성
 install(
   DIRECTORY include/
   DESTINATION include
 )
-
 ```
+- 이전 파일에서와 마찬가지로 소스 트리 내 include/ 폴더 전체(하위 폴더·파일 포함)를 설치 트리의 install/.../include/ 폴더로 그대로 복사합니다.
 
 ```cmake
-# 7. (옵션) 빌드-테스트 설정
+# 8. (옵션) 빌드-테스트 설정
 if(BUILD_TESTING)
   # Lint / Format
   find_package(ament_cmake_clang_format REQUIRED)
@@ -300,7 +302,7 @@ endif()
 ```
 
 ```cmake
-# 8. Export 매크로 작성
+# 9. Export 매크로 작성
 ament_export_include_directories(include)
 ament_export_libraries(${PROJECT_NAME})
 ament_export_dependencies(
@@ -312,16 +314,18 @@ ament_export_dependencies(
   moveit_core
 )
 ```
-
+- Export 매크로 작성  `ament_export_` : `ament_export_*` 매크로는 **다른 패키지가** 이 패키지를 `find_package()` 할 때 필요한 헤더 경로, 라이브러리, 의존성 정보를 **자동으로 제공**해 주는 역할을 합니다.
+  - `ament_export_include_directories(...)`: 공개 헤더 경로 설정  
+  - `ament_export_libraries(...)`: 공개 라이브러리(타깃) 설정  
+  - `ament_export_dependencies(...)`: 이 패키지가 의존하는 다른 패키지들 설정
 
 ```cmake
-# 9. 패키지 등록
+# 10. 패키지 등록
 ament_package()
 ```
 
 
 # package.xml
-
 ## `franka_bringup/`
 ## `franka_example_controllers/`
 
