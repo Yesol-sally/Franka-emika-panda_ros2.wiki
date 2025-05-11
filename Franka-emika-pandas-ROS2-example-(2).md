@@ -1,18 +1,38 @@
+이 문서는 아래의 코드를 기반으로 ROS2 파일의 code를 살펴봅니다.
 
-<img src="https://github.com/user-attachments/assets/c4a9ae91-7fe5-4618-835f-b22291bad876" width = "200" height = "500">
-<img src = "https://github.com/user-attachments/assets/b4764d77-73f9-47cd-97ac-bd5974e938d1" width = "200" height = "500">
+[1] https://github.com/frankaemika/franka_ros2
 
+패키지에 대한 설명은 아래의 사이트를 참고해주세요.
 
-# 1) franka_example_controllers
+[2] https://frankaemika.github.io/docs/franka_ros2.html
+
+# 확인할 패키지
+본 문서에서는 Cartesian Orientation Example 의 전반적인 동작을 살펴보고자 다음의 2가지 패키지에 대해 정리해보겠습니다.
+
+```
+franka_bringup/
+├── config/                         --> (.yaml)
+├── launch/
+├── CMakeLists.txt
+└── package.xml
+```
+
 ```
 franka_example_controllers/
 ├── .vscode/
-├── include/
-├── src/
+├── include/                        --> (.hpp)
+├── src/                            --> (.cpp)
 ├── CMakeLists.txt
 ├── franka_example_controllers.xml
 └── package.xml
 ```
+
+> 1. `franka_bringup` 패키지의 `cartesian_orientation_example_controller.launch.py` 실행 시
+> 2. `franka_example_controllers` 패키지의 `cartesian_orientation_example_controller.cpp`를 기반으로 (package.xml+CMakeLists를 통해 빌드)만들어진 `.so`파일이 생성된다.
+> 3. 이때 plugin.xml 정보를 기반으로 pluginlib 라이브러리는 `.so`를 메모리에 올리고, 내부에 등록된 생성 함수를 찾아 객체를 만들어 준다.
+> 4. controller_manager는 pluginlib이 만든 객체(인스턴스)를 받아서 라이프사이클 콜백을 호출하며 제어하게 된다.
+
+
 
 ## 1-1) vscode.
 이 폴더는 **VS Code를 편리하게 쓰기 위한 IDE(Visual Studio Code) 설정**으로, 워크스페이스를 열면,  VS Code Python/C++ 확장, CMake Tools 확장, Dev Container 확장 등에 의해서 자동으로 생성된다.
