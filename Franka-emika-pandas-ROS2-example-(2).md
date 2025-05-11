@@ -7,9 +7,10 @@
 [2] https://frankaemika.github.io/docs/franka_ros2.html
 
 # 확인할 패키지
-본 문서에서는 Cartesian Orientation Example 의 전반적인 동작을 살펴보고자 다음의 2가지 패키지에 대해 정리해보겠습니다.
+Cartesian Orientation Example 의 전반적인 동작을 살펴보고자 다음의 2가지 패키지에 대해 정리해보겠습니다.
 
-가독성을 위해 패키지 파일인 CMakeLists.txt 및 xml 파일에 대한 부분만 작성하였습니다.
+본 문서에서는 패키지 파일인 CMakeLists.txt 및 xml 파일에 대한 부분을 작성하였습니다.
+
 
 ```
 franka_bringup/
