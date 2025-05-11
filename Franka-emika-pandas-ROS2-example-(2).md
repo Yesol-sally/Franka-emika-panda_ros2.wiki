@@ -7,7 +7,7 @@
 [2] https://frankaemika.github.io/docs/franka_ros2.html
 
 # 확인할 패키지
-본 문서에서는 Cartesian Orientation Example 의 전반적인 동작을 살펴보고자 다음의 2가지 패키지에 대해 정리해보겠습니다.
+본 문서에서는 Cartesian Orientation Example 의 전반적인 동작을 살펴보고자 다음의 2가지 패키지의 각 코드에 대해 정리해보겠습니다.
 
 ```
 franka_bringup/
@@ -28,317 +28,283 @@ franka_example_controllers/
 ```
 
 > 1. `franka_bringup` 패키지의 `cartesian_orientation_example_controller.launch.py` 실행 시
-> 2. `franka_example_controllers` 패키지의 `cartesian_orientation_example_controller.cpp`를 기반으로 (package.xml+CMakeLists를 통해 빌드)만들어진 `.so`파일이 생성된다.
-> 3. 이때 plugin.xml 정보를 기반으로 pluginlib 라이브러리는 `.so`를 메모리에 올리고, 내부에 등록된 생성 함수를 찾아 객체를 만들어 준다.
+> 2. `franka_example_controllers` 패키지의 `cartesian_orientation_example_controller.cpp`를 기반으로 (package.xml+CMakeLists 적용되어 빌드)`.so`파일 생성되고
+> 3. pluginlib 라이브러리가 (plugin.xml 정보를 기반으로) `.so`를 메모리에 올리고, 내부에 등록된 생성 함수를 찾아 객체를 만들어 준다.
 > 4. controller_manager는 pluginlib이 만든 객체(인스턴스)를 받아서 라이프사이클 콜백을 호출하며 제어하게 된다.
 
+# CMakeLists.txt
+예시 코드에서 등장하는 Cmake 파일의 구조는 다음과 같습니다.
 
-
-## 1-1) vscode.
-이 폴더는 **VS Code를 편리하게 쓰기 위한 IDE(Visual Studio Code) 설정**으로, 워크스페이스를 열면,  VS Code Python/C++ 확장, CMake Tools 확장, Dev Container 확장 등에 의해서 자동으로 생성된다.
-
-위 폴더에는 c_cpp_properties.json 및 setting.json이 존재한다.
-- JSON 파일이란 : 시스템 간의 데이터 전송 시 정해진 규칙 또는 포맷이 정의된 파일 형식중 하나이다.(xml, yaml도 있음)
-  - YAML 모델이 JSON 보다 좀 더 복잡하기 때문에 파싱하고 생성하는데 YAML이 더 느리다.
-    - 출처: [https://inpa.tistory.com/entry/YAML-📚-yaml-개념-문법-이해하기-💯-총정리](https://inpa.tistory.com/entry/YAML-%F0%9F%93%9A-yaml-%EA%B0%9C%EB%85%90-%EB%AC%B8%EB%B2%95-%EC%9D%B4%ED%95%B4%ED%95%98%EA%B8%B0-%F0%9F%92%AF-%EC%B4%9D%EC%A0%95%EB%A6%AC) [Inpa Dev 👨‍💻:티스토리]
-
-### c_cpp_properties.json
-
-VS Code가 어떤 경로에서 헤더를 찾고 어떤 언어 표준으로 코드를 분석할지 알려주는 역할을 한다.
-```json
-{
-  "configurations": [
-    {
-      "name": "ROS",
-      "browse": {
-        "databaseFilename": "${default}",
-        "limitSymbolsToIncludedHeaders": false
-      },
-      "includePath": [
-        "/home/airplon/.../install/franka_robot_state_broadcaster/include/**",
-        "/home/airplon/.../install/franka_example_controllers/include/**",
-        // (중략) …
-        "/usr/include/**"
-      ],
-      "compilerPath": "/usr/bin/gcc",
-      "intelliSenseMode": "gcc-x64", #분석엔진모드
-      "cStandard": "gnu11", ##c언어 표준버전
-      "cppStandard": "c++14" ##cpp 표준버전
-    }
-  ],
-  "version": 4
-}
-
+```markdown
+1. 최소 CMake 버전 & 프로젝트 선언           `cmake_minimum_required()` `project()`
+2. (옵션) C++ 표준 & 컴파일 옵션설정         `set(CMAKE_CXX_STANDARD 17)`
+3. 의존 패키지 정의                        `find_package(ament_cmake REQUIRED) ...`
+4. c++/python code에 대한 빌드설정
+  4-1. 라이브러리/노드 등록                 `add_library()`
+  4-2. 헤더 검색 경로 설정                 `target_include_directories(${PROJECT_NAME}`
+  4-2. 링크할 의존성 지정                  `ament_target_dependencies()`
+5. (옵션) pluginlib 등록                 `pluginlib_export_plugin_description_file()`
+6. 디렉토리 복사 규칙 작성                  `install(...)`
+7. (옵션) 빌드-테스트 설정                 `if(BUILD_TESTING)`
+8. Export 매크로 작성                    `ament_export_`
+9. 패키지 등록                           `ament_package()`
 ```
 
-### setting.json
+- Export 매크로 작성  `ament_export_`
 
-VS Code 내부 Python 확장의 동작을 세밀하게 조정한다.
-ROS 2 패키지 설치 시 생성된 Python 모듈(.dist-packages)을
-VS Code가 인식하게 해서 import franka_gripper 등 자동완성,정적 타입 분석 오류 감소를 지원한다.
-```json
-{
-  "python.autoComplete.extraPaths": [
-    "/home/airplon/.../install/franka_gripper/.../dist-packages",
-    "/home/airplon/.../install/franka_msgs/.../dist-packages",
-    "/opt/ros/humble/lib/python3.10/site-packages",
-    "/opt/ros/humble/local/lib/python3.10/dist-packages"
-  ],
-  "python.analysis.extraPaths": [
-    "/home/airplon/.../install/franka_gripper/.../dist-packages",
-    "/home/airplon/.../install/franka_msgs/.../dist-packages",
-    "/opt/ros/humble/lib/python3.10/site-packages",
-    "/opt/ros/humble/local/lib/python3.10/dist-packages"
-  ]
-}
+`ament_export_*` 계열 매크로는 **다른 패키지가** 이 패키지를 `find_package()` 할 때 필요한 헤더 경로, 라이브러리, 의존성 정보를 **자동으로 제공**해 주는 역할을 합니다.
 
+  - `ament_export_include_directories(...)`: 공개 헤더 경로 설정  
+  - `ament_export_libraries(...)`: 공개 라이브러리(타깃) 설정  
+  - `ament_export_dependencies(...)`: 이 패키지가 의존하는 다른 패키지들 설정
+
+## `franka_bringup/`
+```cmake
+# 1. 최소 CMake 버전 선언
+cmake_minimum_required(VERSION 3.5)                                                            
 ```
-- `autoComplete.extraPaths`: 자동완성 엔진에 추가할 파이썬 모듈 검색 경로
-- `analysis.extraPaths`: 정적 분석(pyright 등)에 포함할 경로
+- CMake 자체의 최소 버전을 3.5로 지정하여 이후에 사용하는 CMake 명령어와 매크로(project(), find_package() 등)가 이 버전 이상에서만 동작하도록 보장합니다.
+- CMakeLists.txt의 가장 첫 줄이어야 하며, 이보다 낮은 버전의 CMake를 쓰면 “버전이 낮다”는 에러가 발생합니다.
 
+```cmake
+# 1. 프로젝트 이름 선언
+project(franka_bringup)                                         
+```
+- CMake 프로젝트(패키지)의 이름을 franka_bringup으로 설정합니다.
+- ${PROJECT_NAME} 변수를 이 이름으로 사용할 수 있게 해 주며, 나중에 생성되는 메타데이터(package.xml과 연동)에도 반영됩니다.
 
-## 1-2) /include(.hpp), /src(.cpp)
-
-### cartesian_orientation_example_controller.hpp
-
-<img src = "https://github.com/user-attachments/assets/f8af1742-ad6e-46aa-bd76-f10611ad5270" width = "600" height = "600">
-
-### C++에서 `::` 와 `:` 의 역할
-
-**1. 스코프 해석 연산자 `::`**
-  C++에서 **스코프(scope)** 를 명시적으로 가리킬 때 쓰는 연산자입니다.  
-- **용법**  
-  - **네임스페이스** 접근:  
-    ```cpp
-    // std 라는 namespace 안의 string 타입
-    std::string s;
-    ```
-  - **클래스** 내부 타입·정적 멤버 접근:  
-    ```cpp
-    class Foo { public: static int x; };
-    int v = Foo::x;
-    ```
-  - **중첩 네임스페이스/클래스** 연결:  
-    ```cpp
-    A::B::C::Type  // A 네임스페이스 안의 B 네임스페이스 안의 C 클래스 안의 Type
-    ```
-
----
-
-**2. 상속·초기화 리스트의 `:`**
-
-- **클래스 상속**  
-```cpp
-  // Derived는 Base를 상속한다.
-  class Derived : public Base { ... };
+```cmake
+# 2. (옵션) C++ 표준 & 컴파일 옵션설정
+option(CHECK_TIDY "Enable clang-tidy checks" OFF)              #    clang-tidy 정적 분석 토글
+option(CMAKE_EXPORT_COMPILE_COMMANDS "Enable compile commands export" OFF)  # 컴파일 명령 JSON 출력 토글
 ```
 
+- `option(<이름> <설명> <기본값>)` 형식으로 쓰이며, CMake 캐시에 ON/OFF 토글형 변수를 정의합니다.
+- 옵션의 의미
+  - `CHECK_TIDY` : CMake가 clang-tidy(LLVM/Clang 기반의 정적 분석 도구) 검사를 실행할지 여부를 결정한다.
+    - clang-tidy 검사는 잠재적 버그(널 포인터 역참조, 메모리 누수, 스타일 위반 등)를 컴파일 단계에서 사전 탐지하는 역할을 한다.
+  - `CMAKE_EXPORT_COMPILE_COMMANDS` : 컴파일 명령어를 compile_commands.json으로 내보낼지 여부를 결정한다.
+    - 이 옵션을 ON으로 설정 시 빌드 디렉터리(예: build/franka_bringup/) 안에 compile_commands.json 파일을 생성합니다.
+    - 이 파일은 “각 소스 파일을 컴파일할 때 사용된 정확한 컴파일러 명령어” 목록을 JSON 형식으로 담고 있으며 clangd, clang-tidy, cquery 등이 compile_commands.json을 읽어 실제 빌드 환경과 동일한 설정으로 분석 가능하도록 합니다.
 
-### `std::` 의 역할
+```cmake
+# 3. 의존 패키지 정의
+find_package(ament_cmake REQUIRED)                           
+```
+- ROS 2의 기본 빌드 시스템인 Ament을 불러옵니다.
+- `ament_package()`, `ament_target_dependencies()` 같은 Ament 전용 매크로를 사용하려면 반드시 먼저 호출해야 합니다.
+- `REQUIRED` 키워드를 붙이면, Ament이 없을 때 즉시 에러로 중단됩니다.
 
-**네임스페이스(namespace) 지정자**  
-   - C++ 표준 라이브러리의 모든 식별자(함수·클래스·상수 등)는 **`std`**라는 네임스페이스 안에 들어 있습니다.  
-   - `std::`를 붙인다는 건 “표준 라이브러리(`std`) 안의 ○○를 쓰겠다”는 의미입니다.
+
+```cmake
+# 6. 디렉토리 복사규칙 작성
+install(
+  DIRECTORY config launch                                      #    복사할 디렉터리들
+  DESTINATION share/${PROJECT_NAME}                            #    복사 위치: share/franka_bringup
+)
+```
+- `install(DIRECTORY …)`는 원본 폴더 구조 그대로를 `install/.../share/<패키지명>/` 위치로 복사합니다.
+- 이를 통해 ROS 2 런타임(런치, 파라미터 서버, URDF 로더 등)이 패키지 내부의 설정·런치 파일을 일관된 위치에서 찾도록 보장합니다.
 
 
-### namespace 란? 
+```cmake
+# 7. (옵션) 빌드-테스트 설정
+if(BUILD_TESTING)
+  find_package(ament_lint_auto REQUIRED)                       #    ament_lint_auto 로드
+  ament_lint_auto_find_test_dependencies()                     #    스타일/포맷 검사 의존 자동 설정
+endif()
+```
+- colcon build 또는 colcon test 시에 코드 검사(linting)용 도구를 설정합니다.
+- 코드 스타일, 문법 검사, 매크로 오류 등을 자동으로 확인하여 일관된 workflow 가 실행되도록 합니다.
+  - `find_package(ament_lint_auto REQUIRED)` : Ament 기반의 통합 린트 도구 모음을 불러옵니다.
+  - `ament_lint_auto_find_test_dependencies()` : package.xml에 선언된 검사 도구 의존성을 자동으로 찾아 등록
 
-```cpp
-namespace franka_example_controllers {
-class CartesianOrientationExampleController : public controller_interface::ControllerInterface {
+```cmake
+# 9. 패키지 등록
+ament_package()                                               #    모든 설정을 ROS 2 빌드 시스템에 최종 등록
+```
+- 지금까지 설정한 설치 규칙, 의존성 정보, Export 매크로 등을 ROS 2 빌드 시스템(Ament)에 최종 등록합니다.
+- 반드시 CMakeLists.txt의 마지막에 위치해야 앞서 작성한 모든 설정이 제대로 반영됩니다.
+
+최종적으로 CmakeList 파일에 의해 colcon build --install 이후에 생성되는 install/ 디렉터리에 해당 패키지의 메타데이터와 파일이 올바르게 배치됩니다.
+
+## `franka_example_controllers/`
+이전 파일에서 설명한 내용을 생략합니다.
+```cmake
+## 1. 최소 CMake 버전 & 프로젝트 선언  
+cmake_minimum_required(VERSION 3.5)
+project(franka_example_controllers)
 ```
 
-위 코드에서 `namespace`는 소속을 만들어 함수나 구조체의 이름 충돌을 방지하는 역할을 한다.
-아래와 같이 동일한 함수를 쓰더라도, namespace가 다르기 때문에 구분이 가능해진다.
+```cmake
+# 2. (옵션) C++ 표준 & 컴파일 옵션설정
+if(NOT CMAKE_CXX_STANDARD)
+  set(CMAKE_CXX_STANDARD 17)
+  set(CMAKE_CXX_STANDARD_REQUIRED ON)
+endif()
 
-```cpp
-using namespace std;
- 
-namespace A {
-    void printAll() {
-        cout << "A의 printAll 함수" << endl;
-    }
-}
- 
-namespace B {
-    void printAll() {
-        cout << "B의 printAll 함수" << endl;
-    }
-}
-출처: https://blockdmask.tistory.com/474 [가면 뒤의 기록:티스토리]
+if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+  add_compile_options(-Wall -Wextra -Wpedantic)
+endif()
+
+option(CHECK_TIDY "Adds clang-tidy tests" OFF)
 ```
 
 
-### hpp 코드 분석
-
-```cpp
-#pragma once
+```cmake
+# 3. 의존 패키지 정의
+find_package(ament_cmake REQUIRED)
+find_package(ament_index_cpp REQUIRED)
+find_package(controller_interface REQUIRED)
+find_package(franka_msgs REQUIRED)
+find_package(franka_semantic_components REQUIRED)
+find_package(hardware_interface REQUIRED)
+find_package(moveit_core REQUIRED)
+find_package(moveit_msgs REQUIRED)
+find_package(pinocchio REQUIRED)
+find_package(pluginlib REQUIRED)
+find_package(rclcpp REQUIRED)
+find_package(rclcpp_lifecycle REQUIRED)
+find_package(std_srvs REQUIRED)
+find_package(Eigen3 REQUIRED)
 ```
 
-위 코드는 해더가 중복되는 것을 방지한다.
-
-```cpp
-using CallbackReturn = rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface::CallbackReturn; 
-```
-using 을 쓰면 alias와 같이 타입에 대해 별칭을 붙일 수 있다. 
-`rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface::CallbackReturn`는 Type을 뜻한다.
-
-
-
-`class CartesianOrientationExampleController : public controller_interface::ControllerInterface`는
-class에 대해 `public controller_interface`안의 ControllerInterface 가 상속되어있음을 의미한다.
-
-
-```cpp
-public:
-  [[nodiscard]] controller_interface::InterfaceConfiguration command_interface_configuration() const override;
-  [[nodiscard]] controller_interface::InterfaceConfiguration state_interface_configuration() const override;
-  controller_interface::return_type update(const rclcpp::Time& time,
-                                           const rclcpp::Duration& period) override;
-  CallbackReturn on_init() override;
-  CallbackReturn on_configure(const rclcpp_lifecycle::State& previous_state) override;
-  CallbackReturn on_activate(const rclcpp_lifecycle::State& previous_state) override;
-  CallbackReturn on_deactivate(const rclcpp_lifecycle::State& previous_state) override;
+```cmake
+# 4-1. 라이브러리/노드 등록              
+add_library(
+        ${PROJECT_NAME}
+        SHARED
+        src/cartesian_elbow_example_controller.cpp
+        src/cartesian_orientation_example_controller.cpp
+        src/cartesian_pose_example_controller.cpp
+        src/cartesian_velocity_example_controller.cpp
+        src/elbow_example_controller.cpp
+        src/gravity_compensation_example_controller.cpp
+        src/gripper_example_controller.cpp
+        src/joint_impedance_example_controller.cpp
+        src/joint_impedance_with_ik_example_controller.cpp
+        src/joint_position_example_controller.cpp
+        src/joint_velocity_example_controller.cpp
+        src/model_example_controller.cpp
+        src/motion_generator.cpp
+        src/move_to_start_example_controller.cpp)
 ```
 
-`public:` 에 해당하는 것은 클래스 외부에서 호출할 수 있는 함수나 메서드, 변수를 나열한다.
-- 주요 메서드 
-  - command_interface_configuration() : “어떤 명령 포트(인터페이스)를 사용할지”를 반환
-  - state_interface_configuration() : “어떤 상태 포트(인터페이스)를 읽어올지”를 반환
-  - update(time, period) : 매 컨트롤 사이클마다 호출 → 실제 제어 알고리즘 수행
-  - 라이프사이클 콜백(on_init 등) : 노드 상태 전이(init → configure → activate → deactivate) 시 리소스 할당·정리
-
-- C++ 키워드
-  - override: 부모 메서드 재정의 시 시그니처(인자·반환형) 일치 여부 컴파일러가 체크
-  - const: 이 메서드가 객체 상태를 변경하지 않음을 보장
-  - [[nodiscard]]: 반환값을 반드시 사용하라는 경고 표시
-
-```cpp
-private:
-  std::unique_ptr<franka_semantic_components::FrankaCartesianPoseInterface> franka_cartesian_pose_;
-  Eigen::Quaterniond orientation_;
-  Eigen::Vector3d position_;
-  const bool k_elbow_activated_{false};
-  bool initialization_flag_{true};
-
-  double elapsed_time_{0.0};
-  double initial_robot_time_{0.0};
-  double robot_time_{0.0};
-  std::string robot_description_;
-  std::string arm_id_;
-```
-`private:` 에 해당하는 것은 클래스 내부에서만 접근·수정 가능한 함수나 메서드, 변수를 나열한다.
-
-
-### cartesian_orientation_example_controller.cpp (1)
-```
-#include <franka_example_controllers/cartesian_orientation_example_controller.hpp>
-#include <franka_example_controllers/default_robot_behavior_utils.hpp>
-
-#include <cassert>
-#include <cmath>
-#include <exception>
-#include <string>
-
-namespace franka_example_controllers {
+```cmake
+# 4-2. 헤더 검색 경로 설정
+target_include_directories(
+        ${PROJECT_NAME}
+        PUBLIC
+        include
+        ${EIGEN3_INCLUDE_DIRS}
+)
 ```
 
-cpp의 `namespace`의 이름은 hpp의 namespace의 이름과 동일해야 한다. 컴파일 또는 링크 과정에서 정의된 함수나 클래스로 인식되기 위해.
-실제로 위 cpp코드에서 적용된 해더파일 `<franka_example_controllers/cartesian_orientation_example_controller.hpp>`의 namespace도 
-`franka_example_controllers`인것을 알수있다.
-
-`#include <franka_example_controllers/default_robot_behavior_utils.hpp>`는 namespace 이름이 다른데 왜그럴까?
-
-**사실 namespace를 꼭 사용하지는 않아도 된다.**
-
-위 hpp코드는 기본 충돌동작 설정코드이다. 이것은 실제 cpp 코드 상에서 아래와 같이 구현이 되고 있다. 또는 namespace로 묶을 수도 있다.
-```cpp
-  auto request = DefaultRobotBehavior::getDefaultCollisionBehaviorRequest();
-
-  namespace DefaultRobotBehavior{
-...
-  auto request = getDefaultCollisionBehaviorRequest();
-}
+```cmake
+# 4-3. 링크할 의존성 지정
+ament_target_dependencies(
+        ${PROJECT_NAME}
+        controller_interface
+        franka_msgs
+        franka_semantic_components
+        hardware_interface
+        moveit_core
+        moveit_msgs
+        pinocchio
+        pluginlib
+        rclcpp
+        rclcpp_lifecycle
+        std_srvs
+)
 ```
 
-**`using`의 구체적인 사용법**
 
-C++에서 `using`은 크게 **별칭(alias)** 과 **선언(declaration)/지시자(directive)** 두 가지 용도로 쓰입니다.  
-
-1. 타입·심볼 별칭(alias)
-
-```cpp
-using NewName = Existing::Very::Long::Name;
-```
-- Existing::Very::Long::Name 이라는 타입을 NewName 이라고 짧게 쓰겠다는 의미
-
-2. using 지시자(using directive)
-```cpp
-// 네임스페이스 전체를 현재 스코프로 끌어들이는 경우
-using namespace DefaultRobotBehavior;
-getDefaultCollisionBehaviorRequest();  // DefaultRobotBehavior:: 없이 호출
-```
-- DefaultRobotBehavior 의 모든 함수와 변수를 namespace없이 사용할 수 있게 함
-
-### cartesian_orientation_example_controller.cpp (2)
-```cpp
-controller_interface::InterfaceConfiguration
-CartesianOrientationExampleController::command_interface_configuration() const {
-  controller_interface::InterfaceConfiguration config;
-  config.type = controller_interface::interface_configuration_type::INDIVIDUAL;
-  config.names = franka_cartesian_pose_->get_command_interface_names();
-
-  return config;
-}
-
-controller_interface::InterfaceConfiguration
-CartesianOrientationExampleController::state_interface_configuration() const {
-  controller_interface::InterfaceConfiguration config;
-  config.type = controller_interface::interface_configuration_type::INDIVIDUAL;
-  config.names = franka_cartesian_pose_->get_state_interface_names();
-
-  config.names.push_back(arm_id_ + "/robot_time");
-  return config;
-}
+```cmake
+# 5. (옵션) pluginlib 등록
+pluginlib_export_plugin_description_file(
+  controller_interface
+  franka_example_controllers.xml
+)
 ```
 
-- `controller_interface::InterfaceConfiguration` 은 리턴 타입(return type) 입니다.
+```cmake
+# 6. 디렉토리 복사 규칙 작성
+install(
+  TARGETS ${PROJECT_NAME}
+    RUNTIME   DESTINATION bin
+    ARCHIVE   DESTINATION lib
+    LIBRARY   DESTINATION lib
+)
 
-  ROS 2의 controller_interface 패키지에서 제공하는 구조체(struct) 로, type 필드 (어떤 방식으로 인터페이스를 고를지) names 필드 (인터페이스 이름 목록) 를 담고 있습니다.
+install(
+  DIRECTORY include/
+  DESTINATION include
+)
 
-- `CartesianOrientationExampleController::`
-  이 함수가 CartesianOrientationExampleController 클래스에 속해 있다”를 나타냅니다.
+```
 
-- `const` : 클래스 내부 상태(멤버 변수)를 변경하지 않도록 하는 메서드 입니다.
+```cmake
+# 7. (옵션) 빌드-테스트 설정
+if(BUILD_TESTING)
+  # Lint / Format
+  find_package(ament_cmake_clang_format REQUIRED)
+  find_package(ament_cmake_cppcheck REQUIRED)
+  find_package(ament_cmake_flake8 REQUIRED)
+  find_package(ament_cmake_lint_cmake REQUIRED)
+  find_package(ament_cmake_pep257 REQUIRED)
+  find_package(ament_cmake_xmllint REQUIRED)
 
-- `  controller_interface::InterfaceConfiguration config;`
-  config라는 이름의 InterfaceConfiguration 구조체 변수를 스택에 만듭니다.
-  C++에서는 이처럼 구조체나 클래스를 선언만 하면, 내부 필드들은 자동으로 기본값(빈 문자열 리스트 등)으로 초기화됩니다.
+  ament_clang_format(CONFIG_FILE ../.clang-format src include)
+  ament_cppcheck(src include)
+  ament_lint_cmake(CMakeLists.txt)
+  ament_flake8()
+  ament_pep257()
+  ament_xmllint()
 
-- `config.names = franka_cartesian_pose_->get_command_interface_names();`
-  names는 std::vector<std::string> 타입입니다(문자열 목록). 
-  franka_cartesian_pose_는 Cartesian Pose 제어를 담당하는 객체로, 그 객체가 “내가 지원하는 명령 인터페이스 이름들”을 알아서 모아 줍니다.
-  이때 franka_cartesian_pose_의 내부 함수 get_command_interface_names() 를 실행한 결과를 config.names 저장합니다.
+  # GMock 유닛 테스트
+  find_package(ament_cmake_gmock REQUIRED)
+  find_package(controller_manager REQUIRED)
+  find_package(ros2_control_test_assets REQUIRED)
 
-- `return config`
-  완성된 config 구조체를 ROS 2 컨트롤러 매니저에게 돌려줍니다.
+  ament_add_gmock(${PROJECT_NAME}_test
+    test/test_load_gravity_compensation_controller.cpp
+  )
+  target_include_directories(${PROJECT_NAME}_test PRIVATE include)
+  ament_target_dependencies(${PROJECT_NAME}_test
+    controller_manager ros2_control_test_assets
+  )
 
-- **`->**
-  - `ptr->member ≡ (*ptr).member` 으로, 스마트 포인터 라고 불립니다.
-  - `franka_cartesian_pose_->get_command_interface_names();`에서는, franka_cartesian_pose_의 함수 get_command_interface_names()를 실행합니다.
+  # ... 추가 테스트 타겟들
+  if(CHECK_TIDY)
+    find_package(ament_cmake_clang_tidy REQUIRED)
+    ament_clang_tidy(${CMAKE_BINARY_DIR} --jobs 6)
+  endif()
+endif()
+```
+
+```cmake
+# 8. Export 매크로 작성
+ament_export_include_directories(include)
+ament_export_libraries(${PROJECT_NAME})
+ament_export_dependencies(
+  controller_interface
+  pluginlib
+  rclcpp
+  rclcpp_lifecycle
+  hardware_interface
+  moveit_core
+)
+
+```cmake
+# 9. 패키지 등록
+ament_package()
+```
 
 
-### cartesian_orientation_example_controller.cpp (3)
+# package.xml
 
+## `franka_bringup/`
+## `franka_example_controllers/`
 
-### cartesian_orientation_example_controller.cpp (4)
-### cartesian_orientation_example_controller.cpp (5)
-### cartesian_orientation_example_controller.cpp (6)
-
-
-## CMakeLists.txt
-
-
-## franka_example_controllers.xml
-
-## package.xml
+# franka_example_controllers.xml
+## `franka_example_controllers/`
