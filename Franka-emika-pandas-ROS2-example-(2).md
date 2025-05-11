@@ -39,15 +39,15 @@ franka_example_controllers/
 1. 최소 CMake 버전 & 프로젝트 선언           `cmake_minimum_required()` `project()`
 2. (옵션) C++ 표준 & 컴파일 옵션설정         `set(CMAKE_CXX_STANDARD 17)`
 3. 의존 패키지 정의                        `find_package(ament_cmake REQUIRED) ...`
-4. c++/python code에 대한 빌드설정
-  4-1. 라이브러리/노드 등록                 `add_library()`
-  4-2. 헤더 검색 경로 설정                 `target_include_directories(${PROJECT_NAME}`
-  4-2. 링크할 의존성 지정                  `ament_target_dependencies()`
-5. (옵션) pluginlib 등록                 `pluginlib_export_plugin_description_file()`
-6. 디렉토리 복사 규칙 작성                  `install(...)`
-7. (옵션) 빌드-테스트 설정                 `if(BUILD_TESTING)`
-8. Export 매크로 작성                    `ament_export_`
-9. 패키지 등록                           `ament_package()`
+4. 빌드설정
+  4-1. cpp 파일 등록                     `add_library()`
+  4-2. hpp 검색경로(include 폴더) 설정     `target_include_directories(${PROJECT_NAME}`
+5. 링크 (또는 의존성) 지정                  `ament_target_dependencies()`
+6. (옵션) pluginlib 등록                 `pluginlib_export_plugin_description_file()`
+7. 디렉토리 복사 규칙 작성                  `install(...)`
+8. (옵션) 빌드-테스트 설정                 `if(BUILD_TESTING)`
+9. Export 매크로 작성                    `ament_export_`
+10. 패키지 등록                           `ament_package()`
 ```
 
 - Export 매크로 작성  `ament_export_`
@@ -91,13 +91,13 @@ option(CMAKE_EXPORT_COMPILE_COMMANDS "Enable compile commands export" OFF)  # �
 # 3. 의존 패키지 정의
 find_package(ament_cmake REQUIRED)                           
 ```
-- ROS 2의 기본 빌드 시스템인 Ament을 불러옵니다.
+- `find_package()`: 빌드에 필요한 라이브러리·헤더·CMake 모듈을 탐색하여 경로와 설정을 불러옵니다. (ROS 2의 기본 빌드 시스템인 Ament을 불러옴)
 - `ament_package()`, `ament_target_dependencies()` 같은 Ament 전용 매크로를 사용하려면 반드시 먼저 호출해야 합니다.
 - `REQUIRED` 키워드를 붙이면, Ament이 없을 때 즉시 에러로 중단됩니다.
 
 
 ```cmake
-# 6. 디렉토리 복사규칙 작성
+# 7. 디렉토리 복사규칙 작성
 install(
   DIRECTORY config launch                                      #    복사할 디렉터리들
   DESTINATION share/${PROJECT_NAME}                            #    복사 위치: share/franka_bringup
@@ -108,7 +108,7 @@ install(
 
 
 ```cmake
-# 7. (옵션) 빌드-테스트 설정
+# 8. (옵션) 빌드-테스트 설정
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)                       #    ament_lint_auto 로드
   ament_lint_auto_find_test_dependencies()                     #    스타일/포맷 검사 의존 자동 설정
@@ -120,7 +120,7 @@ endif()
   - `ament_lint_auto_find_test_dependencies()` : package.xml에 선언된 검사 도구 의존성을 자동으로 찾아 등록
 
 ```cmake
-# 9. 패키지 등록
+# 10. 패키지 등록
 ament_package()                                               #    모든 설정을 ROS 2 빌드 시스템에 최종 등록
 ```
 - 지금까지 설정한 설치 규칙, 의존성 정보, Export 매크로 등을 ROS 2 빌드 시스템(Ament)에 최종 등록합니다.
@@ -129,7 +129,7 @@ ament_package()                                               #    모든 설정
 최종적으로 CmakeList 파일에 의해 colcon build --install 이후에 생성되는 install/ 디렉터리에 해당 패키지의 메타데이터와 파일이 올바르게 배치됩니다.
 
 ## `franka_example_controllers/`
-이전 파일에서 설명한 내용을 생략합니다.
+이전 파일에서 설명한 내용은 생략합니다.
 ```cmake
 ## 1. 최소 CMake 버전 & 프로젝트 선언  
 cmake_minimum_required(VERSION 3.5)
@@ -149,7 +149,8 @@ endif()
 
 option(CHECK_TIDY "Adds clang-tidy tests" OFF)
 ```
-
+- `CMAKE_CXX_STANDARD`가 미리 지정되지 않았다면 C++17로 설정하고 `CMAKE_CXX_STANDARD_REQUIRED ON`을 통해 다른 버전으로 낮춰지지 않도록 강제
+- GCC/Clang 컴파일러인 경우 `-Wall -Wextra -Wpedantic` 옵션을 추가하여 가능한 모든 경고를 켭니다.(경고레벨 상향)
 
 ```cmake
 # 3. 의존 패키지 정의
@@ -170,7 +171,7 @@ find_package(Eigen3 REQUIRED)
 ```
 
 ```cmake
-# 4-1. 라이브러리/노드 등록              
+# 4-1. 빌드 할 cpp 파일 정의              
 add_library(
         ${PROJECT_NAME}
         SHARED
@@ -189,9 +190,13 @@ add_library(
         src/motion_generator.cpp
         src/move_to_start_example_controller.cpp)
 ```
+- add_library(<name> SHARED <sources>…)
+  - `<name>`: 여기서는 `${PROJECT_NAME}` 즉 franka_example_controllers
+  - `SHARED`: 공유 라이브러리(.so)로 빌드
+  - `<sources>` 자리에 나열된 .cpp 파일들이 컴파일되어 하나의 라이브러리로 묶임
 
 ```cmake
-# 4-2. 헤더 검색 경로 설정
+# 4-2. 빌드 할 hpp 파일 경로설정
 target_include_directories(
         ${PROJECT_NAME}
         PUBLIC
@@ -199,6 +204,15 @@ target_include_directories(
         ${EIGEN3_INCLUDE_DIRS}
 )
 ```
+- `${PROJECT_NAME}` : Target 지정
+- `include`
+- `${EIGEN3_INCLUDE_DIRS}`
+
+| 키워드      | 타깃 컴파일 시 사용 | 링크 대상에게 전파 | 주 용도                                       |
+|-----------|------------------|----------------|-------------------------------------------|
+| **PRIVATE**   | 예               | 아니오           | 해당 타깃 내부 구현에만 필요한 설정 (비공개)           |
+| **PUBLIC**    | 예               | 예               | 타깃 자체 + 이를 링크하는 모든 하위 타깃에 필요한 설정     |
+| **INTERFACE** | 아니오            | 예               | 타깃 자체 컴파일에는 사용 안 함. 오직 **하위 타깃**에만 전파 |
 
 ```cmake
 # 4-3. 링크할 의존성 지정
@@ -217,7 +231,9 @@ ament_target_dependencies(
         std_srvs
 )
 ```
-
+- `ament_target_dependencies(<target> <pkg_1> <pkg_2> …)`
+  - find_package()로 찾은 패키지 중, 실제 컴파일·링크 단계에서 연결할 것들을 명시
+  - 자동으로 target_link_libraries(), include 경로 등을 설정
 
 ```cmake
 # 5. (옵션) pluginlib 등록
@@ -226,6 +242,7 @@ pluginlib_export_plugin_description_file(
   franka_example_controllers.xml
 )
 ```
+
 
 ```cmake
 # 6. 디렉토리 복사 규칙 작성
@@ -294,6 +311,8 @@ ament_export_dependencies(
   hardware_interface
   moveit_core
 )
+```
+
 
 ```cmake
 # 9. 패키지 등록
