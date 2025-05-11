@@ -7,8 +7,7 @@
 [2] https://frankaemika.github.io/docs/franka_ros2.html
 
 # 확인할 패키지
-본 문서에서는 Cartesian Orientation Example 의 전반적인 동작을 살펴보고자 다음의 2가지 패키지에 대해 정리해보겠습니다.
-
+본 문서에서는 Cartesian Orientation Example 의 전반적인 동작을 살펴보고자 다음 2가지 패키지의 cpp,hpp,launch file에 대해 정리해보겠습니다.
 ```
 franka_bringup/
 ├── config/                         --> (.yaml)
