@@ -1,5 +1,5 @@
 이 문서는 아래의 코드를 기반으로 ROS2 파일의 역할/구조를 설명합니다.
-각 파일에 대한 구체적인 설명은 Franka emika pandas ROS2 example (2)에 정리하였습니다.
+각 파일에 대한 구체적인 설명은 Franka emika pandas ROS2 example (2), (3)에 정리하였습니다.
 
 [1] https://github.com/frankaemika/franka_ros2
 
