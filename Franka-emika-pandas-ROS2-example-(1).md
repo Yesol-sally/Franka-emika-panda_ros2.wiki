@@ -67,13 +67,18 @@ ros2의 controller manager는 말 그대로 제어기 간의 연결/관리 역�
 | 하드웨어 인터페이스 | 토픽·서비스·액션 통해 간접 제어               | `ros2_control_node`의 인터페이스 직접 loan       |
 | 유연성              | 코드 재빌드 없이 노드 교체 가능                | 플러그인 XML 수정·install 후 launch만 변경       |
 
+- controller_manager 는 pluginlib에서 만들어 준 객체 포인터(ControllerInterface*)를 받아서,
+`on_init()` `on_configure()` `on_activate()` `update()` `on_deactivate()` 등을 메서드 호출하여 제어 합니다.
 
 
 ## pluginlib
 ros2 controller manager에서 spawn 시에, 플러그인 클래스를 불러오기 위해 사용되는 라이브러리 입니다.
+
+pluginlib is a C++ library for loading and unloading plugins from within a ROS package. Plugins are dynamically loadable classes that are loaded from a runtime library (i.e. shared object, dynamically linked library). With pluginlib, one does not have to explicitly link their application against the library containing the classes
+
 https://docs.ros.org/en/humble/Tutorials/Beginner-Client-Libraries/Pluginlib.html
 
-이때 플러그인 클래스를 찾기 위해 어떤 .so 라이브러리에 어떤 C++ 클래스를 담아두었는지(XML로) 찾고 런타임에 객체를 생성해 줍니다.
+이때 어떤 .so 라이브러리에 어떤 C++ 클래스를 담아두었는지(Plugins XML에서) 찾고 런타임에 객체를 생성해 줍니다.
 
 > 1. 런타임에 pluginlib가 plugins.xml 을 읽어 <class name="…"> 항목 파싱
 > 2. controller_manager 같은 클라이언트가 “이름(name)으로 로드해 달라” 요청
