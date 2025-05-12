@@ -125,4 +125,4 @@ ROS 2의 빌드 시스템인 ament[7]에서는 C++ 프로그래밍 언어를 사
 RQt (ROS + Qt)는 플러그인 형태로 다양한 도구와 인터페이스를 구현할 수 있는 그래픽 사용자 인터페이스(GUI, Graphical User Interface) 프레임 워크이며 다양한 목적의 GUI 툴을 모아둔 ROS의 종합 GUI 툴박스이다.
 
 - RQt는 Qt를 기반으로 하고 있기에 Qt의 특징인 크로스 플랫폼과 다양한 프로그래밍 언어 지원이라는 특징을 그대로 반영한다.
-- 잘 알려진 rqt_graph, Bag, Moveit! Monitor, RViz 등도 Rqt 플러그인 중에 하나이고, 컨트롤러를 관리하는 Controller Manager도 이 중 하나이다.
+- 잘 알려진 rqt_graph, Bag, Moveit! Monitor(MoveIt의 데이터 확인), RViz 등도 Rqt 플러그인 중에 하나이고, 컨트롤러를 관리하는 Controller Manager도 이 중 하나이다.
