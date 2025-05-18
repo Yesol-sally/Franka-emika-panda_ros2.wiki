@@ -335,8 +335,39 @@ ament_package()
 
 
 # package.xml
+package.xml은 메타데이터(이름·버전·설명·라이선스), 의존성, 빌드·런타임·테스트 설정, 빌드 타입 등을 선언하는 파일입니다.
+
+`franka_bringup`,`franka_example_controllers` 패키지 각각에 `package.xml` 파일이 존재합니다.
+
+`package.xml` 파일의 일반적인 구조는 다음과 같습니다.
+```xml
+package.xml
+├─ 반드시 작성해야 함
+│   ├─ <package format="…">: '패키지 포맷 버전 지정 (예: "3" → package_format3 스키마 사용)'  
+│   ├─ <name>…</name>: '패키지 고유 식별자'  
+│   ├─ <version>…</version>: 'Semantic Versioning 권장(예: "1.0.0")'  
+│   ├─ <description>…</description>: '패키지 기능에 대한 한 줄 요약 설명'  
+│   ├─ <maintainer email="…">…</maintainer>: '유지보수자 이름과 이메일 주소'  
+│   └─ <license>…</license>: '오픈소스 라이선스 명시(예: Apache-2.0)'  
+│
+├─ 대부분의 ROS 2 패키지에서 필수로 넣는 태그
+│   ├─ <buildtool_depend>…</buildtool_depend>: '빌드 시스템 지정(예: ament_cmake, ament_python)'  
+│   ├─ <build_depend>…</build_depend> 또는 <depend>…</depend>: '빌드 시점에 헤더/라이브러리 등이 필요한 패키지'  
+│   └─ <exec_depend>…</exec_depend> 또는 <depend>…</depend>: '런타임(노드 실행) 시 필요한 패키지'  
+│
+└─ 필요할 때만 작성하는 태그
+    ├─ <build_export_depend>…</build_export_depend>: '이 패키지를 의존하는 다른 패키지가 빌드 시 필요할 때'  
+    ├─ <test_depend>…</test_depend>: '유닛 테스트 및 정적 분석용 의존성'  
+    ├─ <doc_depend>…</doc_depend>: '문서 생성 도구(rosdoc2 등) 의존성'  
+    ├─ <url type="…">…</url>: '홈페이지·문서·소스 리포지터리 URL'  
+    ├─ <author email="…">…</author>: '(ROS 1 호환) 저자 정보'  
+    └─ <export>
+        ├─ <build_type>…</build_type>: '빌드 백엔드 지정(ament_cmake, ament_python 등)'  
+        └─ 기타 export 설정: 'pluginlib 플러그인 노출, launch API 등 추가 메타데이터'  
+```
 ## `franka_bringup/package.xml`
-```cmake
+전체 코드는 다음과 같습니다.
+```xml
 <?xml version="1.0"?>
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
@@ -366,6 +397,59 @@ ament_package()
   </export>
 </package>
 ```
+
+```xml
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+```
+- `<?xml version="1.0"?>` 과 `<?xml-model ...?>` 은 각각 xml 파일의 버전과 Schema 를 나타냅니다.
+  - Schema 참조를 통해 IDE나 검증 도구가 태그 구조·속성·필수 요소 등을 자동 검사해 주어, 오타나 구조 오류를 미리 잡을 수 있도록 합니다.
+- `format="3"` 는 ROS 2의 패키지 포맷 버전을 지정합니다.
+  - format 1: ROS 1 호환
+  - format 2,3,4: ROS 2 전용 (3이 가장 많이 쓰임)
+
+
+
+```xml
+  <name>franka_bringup</name>
+  <version>1.0.0</version>
+  <description>Package with launch files and run-time configurations for using Franka Robotics research robots with ros2_control</description>
+  <maintainer email="support@franka.de">Franka Robotics GmbH</maintainer>
+  <license>Apache 2.0</license>
+```
+
+태그 | 역할 | 왜 필요한가?
+-- | -- | --
+`<name>` | 패키지 식별자 (고유) | 빌드 시스템·런타임이 이 이름으로 패키지를 참조
+`<version>` | 현재 버전 (semantic version 사용 권장) | 업데이트·의존성 충족 조건 등에 사용
+`<description>` | 한 줄 요약 설명 | 패키지 역할을 빠르게 이해, GUI 툴에서 표시
+`<maintainer>` | 유지보수자 이름·이메일 | 문제가 생겼을 때 연락할 책임자 정보
+`<license>` | 사용 허가 라이선스 | 오픈소스 준수, 배포 시 법적 요구사항 충족
+
+
+
+
+```xml
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <exec_depend>franka_description</exec_depend>
+  ...
+  <exec_depend>xacro</exec_depend>
+
+  <test_depend>ament_lint_auto</test_depend>
+  <test_depend>ament_lint_common</test_depend>
+```
+
+
+
+```xml
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>
+```
+
 
 
 ## `franka_example_controllers/package.xml`
@@ -412,7 +496,7 @@ ament_package()
   </export>
 </package>
 ```
-# franka_example_controllers.xml
+# plugins.xml
 ## `franka_example_controllers/franka_example_controllers.xml`
 ```cmake
 <library path="franka_example_controllers">
