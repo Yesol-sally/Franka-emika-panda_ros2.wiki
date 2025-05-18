@@ -6,6 +6,12 @@
 
 [2] https://frankaemika.github.io/docs/franka_ros2.html
 
+Cmake 참고사이트
+
+[3] https://cgold.readthedocs.io/en/latest/overview/cmake-can.html
+
+[4] https://gist.github.com/dongbum/d1d49e38a20f9cf52ea39f9ce2702160
+
 # 확인할 패키지
 Cartesian Orientation Example 의 전반적인 동작을 살펴보고자 다음의 2가지 패키지에 대해 정리해보겠습니다.
 
@@ -54,7 +60,7 @@ franka_example_controllers/
 ```
 
 
-## `franka_bringup/`
+## `franka_bringup/CMakeLists.txt`
 ```cmake
 # 1. 최소 CMake 버전 선언
 cmake_minimum_required(VERSION 3.5)                                                            
@@ -124,7 +130,7 @@ ament_package()                                               #    모든 설정
 
 최종적으로 CmakeList 파일에 의해 colcon build --install 이후에 생성되는 install/ 디렉터리에 해당 패키지의 메타데이터와 파일이 올바르게 배치됩니다.
 
-## `franka_example_controllers/`
+## `franka_example_controllers/CMakeLists.txt`
 이전 파일에서 설명한 내용은 생략합니다.
 ```cmake
 ## 1. 최소 CMake 버전 & 프로젝트 선언  
@@ -329,8 +335,164 @@ ament_package()
 
 
 # package.xml
-## `franka_bringup/`
-## `franka_example_controllers/`
+## `franka_bringup/package.xml`
+```cmake
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>franka_bringup</name>
+  <version>1.0.0</version>
+  <description>Package with launch files and run-time configurations for using Franka Robotics research robots with ros2_control</description>
+  <maintainer email="support@franka.de">Franka Robotics GmbH</maintainer>
+  <license>Apache 2.0</license>
 
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <exec_depend>franka_description</exec_depend>
+  <exec_depend>franka_hardware</exec_depend>
+  <exec_depend>franka_robot_state_broadcaster</exec_depend>
+  <exec_depend>joint_state_publisher</exec_depend>
+  <exec_depend>robot_state_publisher</exec_depend>
+  <exec_depend>controller_manager</exec_depend>
+  <exec_depend>joint_state_broadcaster</exec_depend>
+  <exec_depend>rviz2</exec_depend>
+  <exec_depend>xacro</exec_depend>
+
+  <test_depend>ament_lint_auto</test_depend>
+  <test_depend>ament_lint_common</test_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>
+```
+
+
+## `franka_example_controllers/package.xml`
+```cmake
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>franka_example_controllers</name>
+  <version>1.0.0</version>
+  <description>franka_example_controllers provides example code for controllingFranka Robotics research robots with ros2_control</description>
+  <maintainer email="support@franka.de">Franka Robotics GmbH</maintainer>
+  <license>Apache 2.0</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <depend>controller_interface</depend>
+  <depend>franka_msgs</depend>
+  <depend>franka_semantic_components</depend>
+  <depend>pinocchio</depend>
+  <depend>pluginlib</depend>
+  <depend>rclcpp</depend>
+  <depend>rclcpp_lifecycle</depend>
+  <depend>sensor_msgs</depend>
+  <depend>std_srvs</depend>
+
+
+  <test_depend>ament_cmake</test_depend>
+  <test_depend>ament_cmake_clang_format</test_depend>
+  <test_depend>ament_cmake_clang_tidy</test_depend>
+  <test_depend>ament_cmake_copyright</test_depend>
+  <test_depend>ament_cmake_cppcheck</test_depend>
+  <test_depend>ament_cmake_flake8</test_depend>
+  <test_depend>ament_cmake_gmock</test_depend>
+  <test_depend>ament_cmake_lint_cmake</test_depend>
+  <test_depend>ament_cmake_pep257</test_depend>
+  <test_depend>ament_cmake_xmllint</test_depend>
+  <test_depend>controller_manager</test_depend>
+  <test_depend>hardware_interface_testing</test_depend>
+  <test_depend>ros2_control_test_assets</test_depend>
+
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>
+```
 # franka_example_controllers.xml
-## `franka_example_controllers/`
+## `franka_example_controllers/franka_example_controllers.xml`
+```cmake
+<library path="franka_example_controllers">
+    <class name="franka_example_controllers/GravityCompensationExampleController"
+           type="franka_example_controllers::GravityCompensationExampleController" base_class_type="controller_interface::ControllerInterface">
+        <description>
+            The gravity compensation controller only sends zero torques so that the robot does gravity compensation
+        </description>
+    </class>
+    <class name="franka_example_controllers/JointImpedanceExampleController"
+           type="franka_example_controllers::JointImpedanceExampleController" base_class_type="controller_interface::ControllerInterface">
+        <description>
+            The joint impedance example controller moves joint 4 and 5 in a very compliant periodic movement.
+        </description>
+    </class>
+    <class name="franka_example_controllers/JointVelocityExampleController"
+           type="franka_example_controllers::JointVelocityExampleController" base_class_type="controller_interface::ControllerInterface">
+        <description>
+            The joint velocity example controller moves joint 4 and 5 in a periodic movement.
+        </description>
+    </class>
+    <class name="franka_example_controllers/JointPositionExampleController"
+           type="franka_example_controllers::JointPositionExampleController" base_class_type="controller_interface::ControllerInterface">
+        <description>
+            The joint position example controller moves in a periodic movement.
+        </description>
+    </class>
+    <class name="franka_example_controllers/CartesianVelocityExampleController"
+           type="franka_example_controllers::CartesianVelocityExampleController" base_class_type="controller_interface::ControllerInterface">
+        <description>
+            The cartesian velocity example controller commands linear velocity with x and z components.
+        </description>
+    </class>
+    <class name="franka_example_controllers/CartesianPoseExampleController"
+           type="franka_example_controllers::CartesianPoseExampleController" base_class_type="controller_interface::ControllerInterface">
+        <description>
+            The cartesian pose example controller commands to translation on x and z components.
+        </description>
+    </class>
+        <class name="franka_example_controllers/JointImpedanceWithIKExampleController"
+           type="franka_example_controllers::JointImpedanceWithIKExampleController" base_class_type="controller_interface::ControllerInterface">
+        <description>
+            The joint impedance using inverse kinematics from moveit-OrocosKDL(LMA-ik) and commands torques based on joint impedance control law.
+        </description>
+    </class>
+    <class name="franka_example_controllers/CartesianElbowExampleController"
+           type="franka_example_controllers::CartesianElbowExampleController" base_class_type="controller_interface::ControllerInterface">
+        <description>
+            The cartesian pose example controller commands the elbow with the same initial pose configuration.
+        </description>
+    </class>
+    <class name="franka_example_controllers/CartesianOrientationExampleController"
+           type="franka_example_controllers::CartesianOrientationExampleController" base_class_type="controller_interface::ControllerInterface">
+        <description>
+            The cartesian orientation example controller commands to rotation around x axis.
+        </description>
+    </class>
+    <class name="franka_example_controllers/ElbowExampleController"
+           type="franka_example_controllers::ElbowExampleController" base_class_type="controller_interface::ControllerInterface">
+        <description>
+            The elbow example controller commands elbow position with zero cartesian velocity. Nullspace of the robot is actuated.
+        </description>
+    </class>
+    <class name="franka_example_controllers/MoveToStartExampleController"
+           type="franka_example_controllers::MoveToStartExampleController" base_class_type="controller_interface::ControllerInterface">
+        <description>
+            The move to start example controller moves the robot into default pose.
+        </description>
+    </class>
+    <class name="franka_example_controllers/ModelExampleController"
+           type="franka_example_controllers::ModelExampleController" base_class_type="controller_interface::ControllerInterface">
+        <description>
+            The franka model example controller evaluates and prints the dynamic model ofFranka Robotics Robots.
+        </description>
+    </class>
+    <class name="franka_example_controllers/GripperExampleController"
+           type="franka_example_controllers::GripperExampleController" base_class_type="controller_interface::ControllerInterface">
+        <description>
+            The Gripper example controller demonstrates the use of the Robot gripper.
+        </description>
+    </class>
+</library>
+```
