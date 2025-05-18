@@ -403,13 +403,18 @@ package.xml
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
 ```
-- `<?xml version="1.0"?>` 과 `<?xml-model ...?>` 은 각각 xml 파일의 버전과 Schema 를 나타냅니다.
-  - Schema 참조를 통해 IDE나 검증 도구가 태그 구조·속성·필수 요소 등을 자동 검사해 주어, 오타나 구조 오류를 미리 잡을 수 있도록 합니다.
-- `format="3"` 는 ROS 2의 패키지 포맷 버전을 지정합니다.
+- `<?xml version="1.0"?>` : XML버전을 나타내며 표준적으로 가장 널리 쓰이는 버전은 "1.0"입니다.
+그 외에 "1.1"이 있으나, 일반 문서나 ROS 패키지 매니페스트에서는 거의 사용되지 않습니다. 
+`<?xml version="1.0"?>`와 같이 XML 선언부에 encoding="UTF-8" 등을 추가해 문자 인코딩을 명시할 수도 있습니다.
+
+- <?xml-model ...?>` : XML 파일에 적용되는 Schema를 나타냅니다. Schema 참조를 통해 IDE나 검증 도구가 태그 구조·속성·필수 요소 등을 자동 검사해 주어, 오타나 구조 오류를 미리 잡을 수 있도록 합니다.
+  - 표준성/호환성: ROS 2의 package.xml처럼 W3C 권고안 기반의 검증이 필요하면 XSD를 주로 사용합니다.
+  - 표현력: 복잡한 자료형·네임스페이스 지원이 필요하면 XSD, 단순한 구조만 검증하면 DTD 또는 RELAX NG.
+  - 툴 지원: IDE(예: VSCode, IntelliJ)나 CI 파이프라인에서 자동 검사 기능이 잘 갖춰져 있는지 여부도 고려합니다.
+
+- `<package format="3">` 는 ROS 2의 패키지 포맷 버전을 지정합니다.
   - format 1: ROS 1 호환
   - format 2,3,4: ROS 2 전용 (3이 가장 많이 쓰임)
-
-
 
 ```xml
   <name>franka_bringup</name>
@@ -440,7 +445,26 @@ package.xml
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>
 ```
+- `<buildtool_depend>` : colcon build 등으로 빌드할 때, 어떤 빌드 엔진을 호출해야 하는지 도구에게 알려 줍니다.
+  - 위 코드의 경우 CMake 기반 ROS 2 빌드 시스템(ament_cmake)을 사용 (Python 패키지인 경우 ament_python)
 
+- `<exec_depend>` : 패키지 실행 시 반드시 함께 설치/로딩되어야 하는 다른 패키지를 나타냅니다.
+  - franka_description: 로봇 URDF·SRDF 등 모델 파일
+  - controller_manager, joint_state_broadcaster: ros2_control 런타임 컴포넌트
+  - rviz2: 시각화 툴
+  - xacro: URDF 매크로 처리기
+
+- `<test_depend>`: 정적 분석(lint) 도구를 위한 의존성입니다. CI/CD 파이프라인에서 코드 스타일·구문 오류를 검사하거나, 유닛 테스트를 자동화할 때 사용됩니다. **테스트 코드**를 작성하지 않는다면 이들은 생략해도 무방합니다.
+  - ament_lint_auto : 여러 ament 기반 정적 분석 도구(linters)를 한 번에 실행해 주는 메타-패키지입니다.
+  (예: CMake 문법 검사(ament_lint_cmake), Python 스타일 검사(ament_flake8), XML 검사(ament_xmllint) 등을 자동으로 돌립니다.)
+  - ament_lint_common : ament_lint_auto가 호출하는 공통 설정과 규칙 집합을 담고 있으며, ROS 2 방식에 맞게 코딩되었는지 검증 합니다.
+
+- **테스트 코드** : ROS 2 패키지 내에 유닛 테스트(unit tests), 통합 테스트(integration tests), 혹은 린트 검사용 설정을 위해 작성한 스크립트·코드입니다.
+테스트 코드를 작성하지 않는다면 `<test_depend>`에 선언된 패키지는 실제 빌드·배포 시 필요하지 않으므로, ament test나 CI 파이프라인에서만 설치·실행됩니다.
+만약 `\src`의 c++ 이나 python 코드가 존재하지 않고 런타임 리소스(`launch/`, `config/`, `resource/` 등)만 존재하는 실행 전용 패키지의 경우, 테스트 코드는 필요없다.
+
+  - C++: test/ 디렉터리 안의 *_test.cpp
+  - Python: test/ 안의 test_*.py
 
 
 ```xml
@@ -449,11 +473,12 @@ package.xml
   </export>
 </package>
 ```
-
+ROS 2의 여러 CLI(Command Line Interface) 및 라이브러리 도구들이 <export><build_type>를 보고 “이 패키지는 CMake로 빌드해야 하나, Python으로 빌드해야 하나”를 판단하기 때문에 한번 더 빌드 엔진에 대한 정보를 명시합니다.
 
 
 ## `franka_example_controllers/package.xml`
-```cmake
+전체 코드는 다음과 같습니다.
+```xml
 <?xml version="1.0"?>
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
@@ -496,9 +521,16 @@ package.xml
   </export>
 </package>
 ```
+
+- `<depend>` : 패키지 포맷 3 이상에서만 쓸 수 있는 “범용 의존성” 선언 태그입니다.
+  - format 1·2: <build_depend>·<exec_depend> 등 개별 태그만 지원
+  - format 3 이상: <depend>: <build_depend>·<exec_depend> 기능을 한번에 적용
+    - “이 패키지를 빌드할 때도, 실행할 때도 필요하다” 노드 실행 위해 헤더도 필요하고, 런타임 라이브러리도 필요하므로 둘 다 자동으로 선언
+
 # plugins.xml
 ## `franka_example_controllers/franka_example_controllers.xml`
-```cmake
+다음은 코드의 일부입니다.
+```xml
 <library path="franka_example_controllers">
     <class name="franka_example_controllers/GravityCompensationExampleController"
            type="franka_example_controllers::GravityCompensationExampleController" base_class_type="controller_interface::ControllerInterface">
@@ -506,72 +538,7 @@ package.xml
             The gravity compensation controller only sends zero torques so that the robot does gravity compensation
         </description>
     </class>
-    <class name="franka_example_controllers/JointImpedanceExampleController"
-           type="franka_example_controllers::JointImpedanceExampleController" base_class_type="controller_interface::ControllerInterface">
-        <description>
-            The joint impedance example controller moves joint 4 and 5 in a very compliant periodic movement.
-        </description>
-    </class>
-    <class name="franka_example_controllers/JointVelocityExampleController"
-           type="franka_example_controllers::JointVelocityExampleController" base_class_type="controller_interface::ControllerInterface">
-        <description>
-            The joint velocity example controller moves joint 4 and 5 in a periodic movement.
-        </description>
-    </class>
-    <class name="franka_example_controllers/JointPositionExampleController"
-           type="franka_example_controllers::JointPositionExampleController" base_class_type="controller_interface::ControllerInterface">
-        <description>
-            The joint position example controller moves in a periodic movement.
-        </description>
-    </class>
-    <class name="franka_example_controllers/CartesianVelocityExampleController"
-           type="franka_example_controllers::CartesianVelocityExampleController" base_class_type="controller_interface::ControllerInterface">
-        <description>
-            The cartesian velocity example controller commands linear velocity with x and z components.
-        </description>
-    </class>
-    <class name="franka_example_controllers/CartesianPoseExampleController"
-           type="franka_example_controllers::CartesianPoseExampleController" base_class_type="controller_interface::ControllerInterface">
-        <description>
-            The cartesian pose example controller commands to translation on x and z components.
-        </description>
-    </class>
-        <class name="franka_example_controllers/JointImpedanceWithIKExampleController"
-           type="franka_example_controllers::JointImpedanceWithIKExampleController" base_class_type="controller_interface::ControllerInterface">
-        <description>
-            The joint impedance using inverse kinematics from moveit-OrocosKDL(LMA-ik) and commands torques based on joint impedance control law.
-        </description>
-    </class>
-    <class name="franka_example_controllers/CartesianElbowExampleController"
-           type="franka_example_controllers::CartesianElbowExampleController" base_class_type="controller_interface::ControllerInterface">
-        <description>
-            The cartesian pose example controller commands the elbow with the same initial pose configuration.
-        </description>
-    </class>
-    <class name="franka_example_controllers/CartesianOrientationExampleController"
-           type="franka_example_controllers::CartesianOrientationExampleController" base_class_type="controller_interface::ControllerInterface">
-        <description>
-            The cartesian orientation example controller commands to rotation around x axis.
-        </description>
-    </class>
-    <class name="franka_example_controllers/ElbowExampleController"
-           type="franka_example_controllers::ElbowExampleController" base_class_type="controller_interface::ControllerInterface">
-        <description>
-            The elbow example controller commands elbow position with zero cartesian velocity. Nullspace of the robot is actuated.
-        </description>
-    </class>
-    <class name="franka_example_controllers/MoveToStartExampleController"
-           type="franka_example_controllers::MoveToStartExampleController" base_class_type="controller_interface::ControllerInterface">
-        <description>
-            The move to start example controller moves the robot into default pose.
-        </description>
-    </class>
-    <class name="franka_example_controllers/ModelExampleController"
-           type="franka_example_controllers::ModelExampleController" base_class_type="controller_interface::ControllerInterface">
-        <description>
-            The franka model example controller evaluates and prints the dynamic model ofFranka Robotics Robots.
-        </description>
-    </class>
+...
     <class name="franka_example_controllers/GripperExampleController"
            type="franka_example_controllers::GripperExampleController" base_class_type="controller_interface::ControllerInterface">
         <description>
