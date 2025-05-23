@@ -306,20 +306,33 @@ CartesianOrientationExampleController::state_interface_configuration() const {
 
   ROS 2의 controller_interface 패키지에서 제공하는 구조체(struct) 로, type 필드 (어떤 방식으로 인터페이스를 고를지) names 필드 (인터페이스 이름 목록) 를 담고 있습니다.
 
+  - `controller_interface::InterfaceConfiguration`는 타입을 나타내는건 알겠는데 왜 함수정의 앞에서 이러한 타입을 명시하는 건가??
+  
+  
 
 - `CartesianOrientationExampleController::`
   이 함수가 CartesianOrientationExampleController 클래스에 속해 있다”를 나타냅니다.
 
-- `const` : 클래스 내부 상태(멤버 변수)를 변경하지 않도록 하는 메서드 입니다.
+- `const` : '읽기전용' 함수를 표현합니다. 클래스 내부 상태(멤버 변수)를 변경하지 않도록 하는 메서드 입니다. 즉, 함수 내부의 상태들을 읽기만 하고 수정은 하지 않습니다.
 
 - `  controller_interface::InterfaceConfiguration config;`
-  config라는 이름의 InterfaceConfiguration 구조체 변수를 스택에 만듭니다.
+  `controller_interface::InterfaceConfiguration` 타입을 가지는 config라는 이름의 InterfaceConfiguration 구조체 지역 변수(local variable)를 스택에 만듭니다.
   C++에서는 이처럼 구조체나 클래스를 선언만 하면, 내부 필드들은 자동으로 기본값(빈 문자열 리스트 등)으로 초기화됩니다.
 
+
 - `config.names = franka_cartesian_pose_->get_command_interface_names();`
-  names는 std::vector<std::string> 타입입니다(문자열 목록). 
-  franka_cartesian_pose_는 Cartesian Pose 제어를 담당하는 객체로, 그 객체가 “내가 지원하는 명령 인터페이스 이름들”을 알아서 모아 줍니다.
-  이때 franka_cartesian_pose_의 내부 함수 get_command_interface_names() 를 실행한 결과를 config.names 저장합니다.
+  제어할 인터페이스의 이름을 불러오기 위한 코드 입니다.
+  franka_cartesian_pose_ 포인터가 가지고 있는 함수인 get_command_interface_names()를 실행한 결과를 config.names 에 저장합니다.
+
+  여기서 config는 함수안에서 쓰는 임시 변수 입니다.
+
+- `franka_cartesian_pose_->get_state_interface_names();`
+  제어기에서 읽을 상태 인터페이스의 이름을 불러오기 위한 코드입니다.
+
+- `config.names.push_back(arm_id_ + "/robot_time");`
+  state 에서는 내부에서 시간계산을 위하여 추가된 인터페이스 입니다.
+  - `push_back` 은 C++의 표준 컨테이너 std::vector 가 제공하는 멤버 함수입니다. : config.names 의 문자열 끝에 함수안의 내용을 붙여넣기 합니다.
+
 
 - `return config`
   완성된 config 구조체를 ROS 2 컨트롤러 매니저에게 돌려줍니다.
@@ -345,7 +358,37 @@ controller_interface::return_type CartesianOrientationExampleController::update(
     robot_time_ = state_interfaces_.back().get_value();
     elapsed_time_ = robot_time_ - initial_robot_time_;
   }
+```
+- `controller_interface::return_type`
+이 함수가 반환하는 타입. 성공이면 OK, 실패면 ERROR 등을 리턴하도록 정의된 열거형(enum)입니다. `패키지이름::반환타입`
 
+- `CartesianOrientationExampleController::update`
+클래스 멤버 함수 update() 의 구현부 시작. `패키지이름::함수이름`
+
+- const rclcpp::Time& , const rclcpp::Duration&
+update 함수 안에는 이 두가지 code만 존재하는데, 호출 시점에 두가지 정보를 받아오기 위함입니다.
+
+  - & 기호가 들어간 이유? : 
+
+  - rclcpp : 
+
+- ` if (initialization_flag_) {` : 첫 호출(또는 재활성화)여부를 판단합니다.
+  - franka_cartesian_pose_ 객체에서 현재 회전(orientation_) 과 병진(position_) 정보를 튜플로 꺼내 멤버 변수 orientation_, position_ 에 저장.
+  - std::tie(a,b)=… 는 튜플 언패킹(unpack) 문법
+
+  - initial_robot_time_ = state_interfaces_.back().get_value();
+  state_interfaces_ 벡터의 마지막 요소(/robot_time) 값을 꺼내 initial_robot_time_ 에 저장 → 시간 기준점 설정
+   `elapsed_time_ = 0.0;` 으로 경과 시간(elapsed_time_) 을 0으로 초기화 합니다.
+
+  - `initialization_flag_ = false;` : 이 블록은 한 번만 실행하도록, 플래그 끄기
+
+
+
+
+
+
+
+```cpp
   double angle = M_PI / 8 * (1 - std::cos(M_PI / 5.0 * elapsed_time_));
 
   Eigen::Quaterniond new_orientation;
@@ -355,7 +398,11 @@ controller_interface::return_type CartesianOrientationExampleController::update(
   new_orientation = orientation_;
 
   new_orientation = Eigen::AngleAxisd(angle, Eigen::Vector3d::UnitX()) * new_orientation;
+```
 
+
+
+```cpp
   if (franka_cartesian_pose_->setCommand(new_orientation, new_position)) {
     return controller_interface::return_type::OK;
   } else {
@@ -367,10 +414,9 @@ controller_interface::return_type CartesianOrientationExampleController::update(
 ```
 
 
-## `cartesian_orientation_example_controller.cpp (4)`
-## `cartesian_orientation_example_controller.cpp (5)`
-## `cartesian_orientation_example_controller.cpp (6)`
+## `on_init()`
+## `on_configure()`
+## `on_activate()`
 
-
-## `cartesian_orientation_example_controller.launch.py`
+## `on_deactivate()`
 
