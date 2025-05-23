@@ -97,7 +97,7 @@ VS Code가 인식하게 해서 import franka_gripper 등 자동완성,정적 타
 - `analysis.extraPaths`: 정적 분석(pyright 등)에 포함할 경로
 
 
-## `cartesian_orientation_example_controller.hpp`
+# `cartesian_orientation_example_controller.hpp`
 
 <img src = "https://github.com/user-attachments/assets/f8af1742-ad6e-46aa-bd76-f10611ad5270" width = "600" height = "600">
 
@@ -167,7 +167,7 @@ namespace B {
 ```
 
 
-### hpp 코드 분석
+## hpp 코드분석
 
 ```cpp
 #pragma once
@@ -201,15 +201,16 @@ public:
 
 `public:` 에 해당하는 것은 클래스 외부에서 호출할 수 있는 함수나 메서드, 변수를 나열한다.
 - 주요 메서드 
-  - command_interface_configuration() : “어떤 명령 포트(인터페이스)를 사용할지”를 반환
-  - state_interface_configuration() : “어떤 상태 포트(인터페이스)를 읽어올지”를 반환
-  - update(time, period) : 매 컨트롤 사이클마다 호출 → 실제 제어 알고리즘 수행
-  - 라이프사이클 콜백(on_init 등) : 노드 상태 전이(init → configure → activate → deactivate) 시 리소스 할당·정리
+  - `command_interface_configuration()` : “어떤 명령 포트(인터페이스)를 사용할지”를 반환
+  - `state_interface_configuration()` : “어떤 상태 포트(인터페이스)를 읽어올지”를 반환
+  - `update(time, period)` : 매 컨트롤 사이클마다 호출 → 실제 제어 알고리즘 수행
+  - 라이프사이클 콜백 : 노드 상태 전이(`init()` → `configure()` → `activate()` → `deactivate()`) 시 리소스 할당·정리
+    - 위 함수들(`command_interface_configuration()` 부터 `deactivate()`)은 모두 cpp 파일에 정의되어있다.
 
 - C++ 키워드
   - override: 부모 메서드 재정의 시 시그니처(인자·반환형) 일치 여부 컴파일러가 체크
   - const: 이 메서드가 객체 상태를 변경하지 않음을 보장
-  - [[nodiscard]]: 반환값을 반드시 사용하라는 경고 표시
+  - [[nodiscard]]: 반환값을 **반드시 사용**하라는 경고 표시
 
 ```cpp
 private:
@@ -228,8 +229,9 @@ private:
 `private:` 에 해당하는 것은 클래스 내부에서만 접근·수정 가능한 함수나 메서드, 변수를 나열한다.
 
 
-## `cartesian_orientation_example_controller.cpp (1)`
-```
+# `cartesian_orientation_example_controller.cpp`
+## 해더파일, namespace
+```cpp
 #include <franka_example_controllers/cartesian_orientation_example_controller.hpp>
 #include <franka_example_controllers/default_robot_behavior_utils.hpp>
 
@@ -278,7 +280,7 @@ getDefaultCollisionBehaviorRequest();  // DefaultRobotBehavior:: 없이 호출
 ```
 - DefaultRobotBehavior 의 모든 함수와 변수를 namespace없이 사용할 수 있게 함
 
-## `cartesian_orientation_example_controller.cpp (2)`
+## `command_interface_configuration()` 및 `state_interface_configuration()` 
 ```cpp
 controller_interface::InterfaceConfiguration
 CartesianOrientationExampleController::command_interface_configuration() const {
@@ -304,6 +306,7 @@ CartesianOrientationExampleController::state_interface_configuration() const {
 
   ROS 2의 controller_interface 패키지에서 제공하는 구조체(struct) 로, type 필드 (어떤 방식으로 인터페이스를 고를지) names 필드 (인터페이스 이름 목록) 를 담고 있습니다.
 
+
 - `CartesianOrientationExampleController::`
   이 함수가 CartesianOrientationExampleController 클래스에 속해 있다”를 나타냅니다.
 
@@ -326,7 +329,42 @@ CartesianOrientationExampleController::state_interface_configuration() const {
   - `franka_cartesian_pose_->get_command_interface_names();`에서는, franka_cartesian_pose_의 함수 get_command_interface_names()를 실행합니다.
 
 
-### cartesian_orientation_example_controller.cpp (3)
+## `update()`
+```cpp
+controller_interface::return_type CartesianOrientationExampleController::update(
+    const rclcpp::Time& /*time*/,
+    const rclcpp::Duration& /*period*/) {
+  if (initialization_flag_) {
+    std::tie(orientation_, position_) =
+        franka_cartesian_pose_->getCurrentOrientationAndTranslation();
+    initial_robot_time_ = state_interfaces_.back().get_value();
+    elapsed_time_ = 0.0;
+
+    initialization_flag_ = false;
+  } else {
+    robot_time_ = state_interfaces_.back().get_value();
+    elapsed_time_ = robot_time_ - initial_robot_time_;
+  }
+
+  double angle = M_PI / 8 * (1 - std::cos(M_PI / 5.0 * elapsed_time_));
+
+  Eigen::Quaterniond new_orientation;
+  Eigen::Vector3d new_position;
+
+  new_position = position_;
+  new_orientation = orientation_;
+
+  new_orientation = Eigen::AngleAxisd(angle, Eigen::Vector3d::UnitX()) * new_orientation;
+
+  if (franka_cartesian_pose_->setCommand(new_orientation, new_position)) {
+    return controller_interface::return_type::OK;
+  } else {
+    RCLCPP_FATAL(get_node()->get_logger(),
+                 "Set command failed. Did you activate the elbow command interface?");
+    return controller_interface::return_type::ERROR;
+  }
+}
+```
 
 
 ## `cartesian_orientation_example_controller.cpp (4)`
