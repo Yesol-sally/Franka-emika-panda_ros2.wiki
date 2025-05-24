@@ -34,7 +34,7 @@ franka_example_controllers/
 > 4. controller_manager는 pluginlib이 만든 객체(인스턴스)를 받아서 라이프사이클 콜백을 호출하며 제어하게 된다.
 
 
-## 1-1) `vscode.`
+## `vscode.`
 이 폴더는 **VS Code를 편리하게 쓰기 위한 IDE(Visual Studio Code) 설정**으로, 워크스페이스를 열면,  VS Code Python/C++ 확장, CMake Tools 확장, Dev Container 확장 등에 의해서 자동으로 생성된다.
 
 위 폴더에는 c_cpp_properties.json 및 setting.json이 존재한다.
@@ -385,61 +385,51 @@ CartesianOrientationExampleController::update
 - 클래스 멤버 함수 update() 의 구현부 시작. `패키지이름::함수이름`
 
 ```cpp
-const rclcpp::Time&
-const rclcpp::Duration&
+    const rclcpp::Time& /*time*/,
+    const rclcpp::Duration& /*period*/)
 ```
-- 호출 시점에 위 두가지 정보를 받아오기 위해 정의합니다.
+- ros2 컨트롤러가 호출하는 시점에 위 두가지 인자를 넘기기 위한 정의입니다.
+- 만약 `const rclcpp::Time& time` 과 같이 쓰였다면, const rclcpp::Time를 time으로 부르겠다는 의미 입니다. 이것은 변수를 선언하는 방식과는 다릅니다.
+  - `const T& time` : “원본 객체를 가리키는 읽기 전용 별명”
+  - `const T time` : “함수 안에서만 쓰이는 복사본”
 
-- & 기호가 들어간 이유? : 
+- `rclcpp` : ROS 2 (Robot Operating System 2)의 C++ 클라이언트 라이브러리(ROS Client Library for C++) 네임스페이스입니다.
 
-- rclcpp : 
+패키지 이름도 rclcpp 이며, 노드 생성, 파라미터, 로거, 시각화, 콜백 그룹, 그리고 시간/타이머 기능 등을 제공합니다.
+
+
+
+```cpp
+  if (initialization_flag_) {
+    std::tie(orientation_, position_) =
+        franka_cartesian_pose_->getCurrentOrientationAndTranslation();
+    initial_robot_time_ = state_interfaces_.back().get_value();
+    elapsed_time_ = 0.0;
+
+    initialization_flag_ = false;
+  }
+```
+
+- `if (initialization_flag_)`에 의해 첫 호출(또는 재활성화)인 경우에만 실행됩니다.
 
 - franka_cartesian_pose_ 객체에서 현재 회전(orientation_) 과 병진(position_) 정보를 튜플로 꺼내 멤버 변수 orientation_, position_ 에 저장.
   - std::tie(a,b)=… 는 튜플 언패킹(unpack) 문법
 
-```cpp
-  if (initialization_flag_) {
-    for (int i = 0; i < num_joints; ++i) {
-      initial_q_.at(i) = state_interfaces_[i].get_value();
-    }
-    initialization_flag_ = false;
-    if (!is_gazebo_) {
-      initial_robot_time_ = state_interfaces_.back().get_value();
-    }
-    elapsed_time_ = 0.0;
-  }
-```
-> 1. 위 코드는 맨 처음 한번만 실행됩니다. if(initialization_flag_)`로 첫 호출(또는 재활성화)여부를 판단합니다.
->
->   - if문 실행 시 joint 수 만큼 `initial_q_.at(i)`에 state 값이 저장됩니다.
->
->   - `initialization_flag_ = false;` 로 이후에는 실행되지 않도록 합니다.
->  
->   2. `if (!is_gazebo_)` 는 실제 물리 로봇 실행인지, 시뮬레이터(가제보) 실행인지 판별합니다. 즉, 가제보 동작중이 아니라면 실행됩니다.
->
->   - `!is_gazebo_ 는 on_configure()` 단계에서 ROS 파라미터 "gazebo" 값을 읽어와서 세팅됩니다:
->
->   - `state_interfaces_.back().get_value()` : state_inferface에서 `.back()`으로 마지막 값(/robot_time)을 지목하고 `.get_value()` 로 읽어옵니다. 이것을initial_robot_time_ 에 저장 → 시간 기준점 설정
->
->   3.  `elapsed_time_ = 0.0;` : 경과시간을 초기화 합니다.
+- `state_interfaces_.back().get_value()` : state_inferface에서 `.back()`으로 마지막 값(/robot_time)을 지목하고 `.get_value()` 로 읽어옵니다. 이것을initial_robot_time_ 에 저장 → 시간 기준점 설정
 
+- `elapsed_time_ = 0.0;` : 경과시간을 초기화 합니다.
 
 ```cpp
- else {
-    if (!is_gazebo_) {
-      robot_time_ = state_interfaces_.back().get_value();
-      elapsed_time_ = robot_time_ - initial_robot_time_;
-    } else {
-      elapsed_time_ += trajectory_period_;
-    }
+else {
+    robot_time_ = state_interfaces_.back().get_value();
+    elapsed_time_ = robot_time_ - initial_robot_time_;
   }
 ```
 맨 처음 또는 재활성화 된것이 아니라면 위 코드가 실행됩니다.
 
-가제보 시뮬레이터에서의 실행이 아니라면 로봇의 현재시간과 경과시간(elapsed time)을 구합니다.
+이 cpp 코드의 경우 실제 로봇동작에서만 적용되기 때문에 elapsed_time_(경과시간)계산 시 실제 로봇의 현재시간(robot_time_)과 초기시간이 적용됩니다.
 
-시뮬레이터에서의 실행이라면 고정된 trajectory_period_ (주기) 만큼 더해 줍니다.
-
+만약 시뮬레이터에서 적용되는 코드인 경우에는 이부분이 다른 것을 확인가능합니다.
 
 ```cpp
   double angle = M_PI / 8 * (1 - std::cos(M_PI / 5.0 * elapsed_time_));
@@ -482,8 +472,146 @@ setCommand(...) 에 “새 회전 + 새 위치”를 넘겨 실제 로봇(또는
 
 
 ## `on_init()`
+내부 객체를 할당합니다.
+```cpp
+CallbackReturn CartesianOrientationExampleController::on_init() {
+  franka_cartesian_pose_ =
+      std::make_unique<franka_semantic_components::FrankaCartesianPoseInterface>(
+          franka_semantic_components::FrankaCartesianPoseInterface(k_elbow_activated_));
+
+  return CallbackReturn::SUCCESS;
+}
+```
+- `CallbackReturn` : rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface 에 정의된 on_init 함수의 반환형으로,
+SUCCESS 또는 ERROR 값을 돌려 줘서 다음 단계로 진행할지 여부를 결정합니다.
+
+- `franka_cartesian_pose_ = ...` : 힙(heap)에 할당된 FrankaCartesianPoseInterface 객체를 가리키며, 소멸 시 자동으로 delete 됩니다.
+  - `std::make_unique<…>(…)` : C++ 표준 스마트 포인터인 std::unique_ptr 를 생성하는 팩토리 함수.
+
+- `return CallbackReturn::SUCCESS;` : 초기화가 문제 없이 끝났음을 프레임워크에 알립니다.
+
+
 ## `on_configure()`
+충돌 설정 서비스 호출 + URDF 파라미터 읽고 로봇 ID 추출
+
+```cpp
+CallbackReturn CartesianOrientationExampleController::on_configure(
+    const rclcpp_lifecycle::State& /*previous_state*/) {
+  auto client = get_node()->create_client<franka_msgs::srv::SetFullCollisionBehavior>(
+      "service_server/set_full_collision_behavior");
+  auto request = DefaultRobotBehavior::getDefaultCollisionBehaviorRequest();
+
+  auto future_result = client->async_send_request(request);
+  future_result.wait_for(robot_utils::time_out);
+  auto success = future_result.get();
+```
+- 서비스 클라이언트 생성 : 템플릿 인자로 서비스 타입(SetFullCollisionBehavior)을 주고, 노드 이름공간 아래 "service_server/set_full_collision_behavior" 엔드포인트에 연결할 클라이언트를 만듭니다. 
+
+- 요청 메시지 생성 : DefaultRobotBehavior 헬퍼 클래스에 정의된 정적 함수로, 기본 충돌 동작 설정 요청 객체를 채워서 돌려받습니다.
+
+- 비동기 호출 & 대기 : async_send_request() 로 비동기 요청을 보내고,
+future.wait_for(duration) 로 정해진 시간(robot_utils::time_out)만큼만 블록 대기 → 결과를 가져옵니다.
+success 가 true/false 로 응답.
+
+```cpp
+  if (!success) {
+    RCLCPP_FATAL(get_node()->get_logger(), "Failed to set default collision behavior.");
+    return CallbackReturn::ERROR;
+  } else {
+    RCLCPP_INFO(get_node()->get_logger(), "Default collision behavior set.");
+  }
+```
+
+- 로그 및 오류 처리 : RCLCPP_FATAL / RCLCPP_INFO 매크로로 치명적 또는 정보 레벨 로그 출력
+실패 시 ERROR 를 리턴해 configure 단계 중단
+
+```cpp
+  auto parameters_client =
+      std::make_shared<rclcpp::AsyncParametersClient>(get_node(), "/robot_state_publisher");
+  parameters_client->wait_for_service();
+
+  auto future = parameters_client->get_parameters({"robot_description"});
+  auto result = future.get();
+```
+- 파라미터 클라이언트로 URDF 읽기 :
+/robot_state_publisher 노드에 있는 robot_description 파라미터를 비동기 요청 후 동기 대기
+결과는 std::vector<rclcpp::Parameter> 형태
+
+```cpp
+  if (!result.empty()) {
+    robot_description_ = result[0].value_to_string();
+  } else {
+    RCLCPP_ERROR(get_node()->get_logger(), "Failed to get robot_description parameter.");
+  }
+```
+
+- 파라미터 저장 : robot_description_ 멤버 변수(문자열)에 URDF XML을 복사
+
+```cpp
+  arm_id_ = robot_utils::getRobotNameFromDescription(
+      robot_description_, get_node()->get_logger());
+  return CallbackReturn::SUCCESS;
+}
+```
+
+- 로봇 이름 추출 : URDF에서 “panda” 등 로봇 식별자를 뽑아 arm_id_ 에 저장
+
+- 리턴 : configure 단계가 완료되었음을 알림
+
+
 ## `on_activate()`
+초기화 플래그 세팅 + 인터페이스 연결
+```cpp
+CallbackReturn CartesianOrientationExampleController::on_activate(
+    const rclcpp_lifecycle::State& /*previous_state*/) {
+  initialization_flag_ = true;
+  elapsed_time_ = 0.0;
+
+  franka_cartesian_pose_->assign_loaned_command_interfaces(command_interfaces_);
+  franka_cartesian_pose_->assign_loaned_state_interfaces(state_interfaces_);
+
+  return CallbackReturn::SUCCESS;
+}
+```
+- 활성화 직전 초기화 : 
+`update()` 의 초기화 블록이 다시 실행되도록 `initialization_flag_ = true`
+경과 시간 누적을 위해 `elapsed_time_ 0`으로 리셋
+
+- loaned interface 연결
+
+컨트롤러 매니저가 라이프사이클 매니저로부터 빌려준 `command_interfaces_` (쓰기), `state_interfaces_` (읽기) 벡터를
+
+`FrankaCartesianPoseInterface` 객체에 넘겨주어 내부에서 사용 가능하도록 설정
 
 ## `on_deactivate()`
+인터페이스 반납
 
+
+인터페이스 반납
+```cpp
+controller_interface::CallbackReturn CartesianOrientationExampleController::on_deactivate(
+    const rclcpp_lifecycle::State& /*previous_state*/) {
+  franka_cartesian_pose_->release_interfaces();
+  return CallbackReturn::SUCCESS;
+}
+```
+`assign_loaned_*_interfaces()` 로 연결했던 모든 커맨드·상태 인터페이스를 해제하고 컨트롤러 매니저에 다시 돌려줍니다.
+
+
+## plugin macro
+
+```cpp
+#include "pluginlib/class_list_macros.hpp"
+// NOLINTNEXTLINE
+PLUGINLIB_EXPORT_CLASS(franka_example_controllers::CartesianOrientationExampleController,
+                       controller_interface::ControllerInterface)
+```
+- #include "pluginlib/class_list_macros.hpp"
+: pluginlib 패키지(라이브러리)에 들어 있는 헤더입니다.
+ROS 2 에서 “C++ 클래스(컨트롤러, 드라이버, 노드 등)를 .so 라이브러리로 빌드한 뒤, 런타임에 이름(문자열)만으로 불러 쓸 수 있게” 해 주는 pluginlib 기능을 제공합니다.
+
+PLUGINLIB_EXPORT_CLASS 를 비롯한 여러 매크로와,
+클래스 로더가 올바로 동작하기 위해 필요한 등록 코드 템플릿(추가 메타데이터)을 담고 있습니다.
+
+- PLUGINLIB_EXPORT_CLASS(A, B)
+→ A 클래스를 B 인터페이스 기반의 플러그인으로 런타임에 등록·노출해 주는 매크로
