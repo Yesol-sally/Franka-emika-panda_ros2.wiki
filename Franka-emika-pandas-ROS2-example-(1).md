@@ -65,12 +65,12 @@ ros2의 controller manager는 말 그대로 제어기 간의 연결/관리 역�
 | 커맨드/launch 사용  | `ros2 run <pkg> <exe>`, `Node(...)`           | `ros2 run controller_manager spawner <name>`    |
 | 라이프사이클 관리   | launch가 start/stop                           | `controller_manager`가 configure→activate 관리  |
 | 실시간 제어 주기 보장 | 노드별 스케줄러에 의존                         | 중앙 매니저가 실시간 스케줄링 관리               |
-| 하드웨어 인터페이스 | 토픽·서비스·액션 통해 간접 제어               | `ros2_control_node`의 인터페이스 직접 loan       |
-| 유연성              | 코드 재빌드 없이 노드 교체 가능                | 플러그인 XML 수정·install 후 launch만 변경       |
 
 - controller_manager 는 pluginlib에서 만들어 준 객체 포인터(ControllerInterface*)를 받아서,
 `on_init()` `on_configure()` `on_activate()` `update()` `on_deactivate()` 등을 메서드 호출하여 제어 합니다.
 
+- Controller manager는 일반 리눅스 커널에서도 실행이 가능하지만, 하드웨어 제어의 경우 RT커널을 사용하는것을 권고합니다.
+- ([controller manager](https://github.com/Yesol-sally/Franka-emika-panda_ros2/wiki/ros2-controller-manager)에 추가로 정리하였습니다.)
 
 ## pluginlib
 ros2 controller manager에서 spawn 시에, 플러그인 클래스를 불러오기 위해 사용되는 라이브러리 입니다.
