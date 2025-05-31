@@ -110,7 +110,7 @@ URDF 정보를 먼저 받아서 하드웨어 topology(구조, 배치)를 로드�
 remapping 의 사용목적은 아래의 사이트를 보면 다양하다는 것을 알수있습니다. 이 문서에서는 예제 코드에서의 목적만을 설명하겠습니다.
 
 https://design.ros2.org/articles/static_remapping.html
-```
+```python
 from launch import LaunchDescription
 from launch_ros.actions import Node
 
@@ -147,7 +147,7 @@ def generate_launch_description():
 따라서 만약 subscriber에서 topic이름 변경 시 publisher의 topic이름도 동일하게 해야 합니다.
 
 위 예시에서는 하나의 topic만 있었지만 아래와 같이 여러개의 topic을 remapping 할수있습니다.
-```
+```python
         remappings=[
             ("~/robot_description", "/robot_description"),
             ("~/joint_states", "/joint_states"),
@@ -156,3 +156,54 @@ def generate_launch_description():
 ```
 
 ## Parameters
+
+다음은 controller manager에 전달되는 파라미터에 관한 내용 입니다.
+
+파라미터는 yaml 파일에 저장이 되어있으며, 아래의 launch file code에 `parameters=[robot_controllers]`으로 적용된것을 확인할 수 있습니다.
+
+즉 아래 코드는 yaml파일의 내용이 ros2_control_node로 전달되도록 합니다.
+```python
+def generate_launch_description():
+    control_node = Node(
+        package="controller_manager",
+        executable="ros2_control_node",
+        parameters=[robot_controllers],  # controller config YAML
+        output="screen",
+        remappings=[
+            ("~/robot_description", "/robot_description"),
+        ],
+    )
+```
+
+- `hardware_components_initial_state` : 하드웨어 컴포넌트의 (load/configure/activate)를 수행하기 위한 하드웨어 interface의 초기 파라미터 값
+```yaml
+hardware_components_initial_state:
+  unconfigured:
+    - "arm1"   # load만 수행, configure·activate 보류
+    - "arm2"
+  inactive:
+    - "base3"  # load+configure 수행, activate만 보류
+```
+  - 목록에 없으면 load → configure → activate를 한 번에 수행
+  - unconfigured에 있으면 로드만 수행하고 configure·activate는 보류
+  - inactive에 있으면 로드+구성만 수행하고 activate는 보류
+
+- `robot_description (Deprecated)` : 이전에는 URDF XML 문자열을 직접 파라미터로 넘겨받아 사용했으나 이러한 방식은 중단되었으며
+대신 robot_state_publisher가 퍼블리시하는 ~/robot_description 토픽을 구독하여 URDF 정보를 얻습니다
+
+- `update_rate` : double 자료형으로 작성하며 컨트롤러 매니저의 실시간 제어 루프 주파수(Hz) 설정합니다.
+  - > 하드웨어 상태 읽기(read) → 컨트롤러 업데이트(update) → 하드웨어 명령 쓰기(write) → (1 / update_rate)초 대기 → 반복
+  - 주의사항: 너무 낮으면 응답이 느려지고, 너무 높으면 과부하 발생 위험: RT 커널 환경에서 지터(jitter) 최소화가 중요
+
+- `<controller_name>.type` : 컨트롤러마다 개별 선언(string)하며 pluginlib을 통해 로드할 컨트롤러 클래스 이름을 지정합니다.
+  - 이때 해당 클래스가 plugin.xml(또는 package.xml)을 통해 정확히 등록되어 있어야 합니다.
+```yaml
+arm_controller:
+  type: effort_controllers/JointGroupEffortController #이 플러그인 클래스를 찾아 로드!
+  joints:
+    - joint1
+    - joint2
+  pid_gains:
+    joint1: {p: 50.0, i: 0.1, d: 1.0}
+    joint2: {p: 60.0, i: 0.1, d: 1.5}
+```
