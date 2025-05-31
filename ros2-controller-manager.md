@@ -175,7 +175,7 @@ def generate_launch_description():
     )
 ```
 
-- `hardware_components_initial_state` : 하드웨어 컴포넌트의 (load/configure/activate)를 수행하기 위한 하드웨어 interface의 초기 파라미터 값
+1. `hardware_components_initial_state` : 하드웨어 컴포넌트의 (load/configure/activate)를 수행하기 위한 하드웨어 interface의 초기 파라미터 값
 ```yaml
 hardware_components_initial_state:
   unconfigured:
@@ -188,15 +188,15 @@ hardware_components_initial_state:
   - unconfigured에 있으면 로드만 수행하고 configure·activate는 보류
   - inactive에 있으면 로드+구성만 수행하고 activate는 보류
 
-- `robot_description (Deprecated)` : 이전에는 URDF XML 문자열을 직접 파라미터로 넘겨받아 사용했으나 이러한 방식은 중단되었으며
-대신 robot_state_publisher가 퍼블리시하는 ~/robot_description 토픽을 구독하여 URDF 정보를 얻습니다
+2. `robot_description (Deprecated)` : 이전에는 URDF XML 문자열을 직접 파라미터로 넘겨받아 사용했으나 이러한 방식은 중단되었으며
+대신 robot_state_publisher가 퍼블리시하는 ~/robot_description 토픽을 구독하여 URDF 정보를 얻습니다.
 
-- `update_rate` : double 자료형으로 작성하며 컨트롤러 매니저의 실시간 제어 루프 주파수(Hz) 설정합니다.
-  - > 하드웨어 상태 읽기(read) → 컨트롤러 업데이트(update) → 하드웨어 명령 쓰기(write) → (1 / update_rate)초 대기 → 반복
-  - 주의사항: 너무 낮으면 응답이 느려지고, 너무 높으면 과부하 발생 위험: RT 커널 환경에서 지터(jitter) 최소화가 중요
+3. `update_rate` : double 자료형으로 작성하며 컨트롤러 매니저의 실시간 제어 루프 주파수(Hz) 설정합니다.
+    > 하드웨어 상태 읽기(read) → 컨트롤러 업데이트(update) → 하드웨어 명령 쓰기(write) → (1 / update_rate)초 대기 → 반복
+    - 주의사항: 너무 낮으면 응답이 느려지고, 너무 높으면 과부하 발생 위험: RT 커널 환경에서 지터(jitter) 최소화가 중요
 
-- `<controller_name>.type` : 컨트롤러마다 개별 선언(string)하며 pluginlib을 통해 로드할 컨트롤러 클래스 이름을 지정합니다.
-  - 이때 해당 클래스가 plugin.xml(또는 package.xml)을 통해 정확히 등록되어 있어야 합니다.
+4. `<controller_name>.type` : 컨트롤러마다 개별 선언(string)하며 pluginlib을 통해 로드할 컨트롤러 클래스 이름을 지정합니다.
+    - 이때 해당 클래스가 plugin.xml(또는 package.xml)을 통해 정확히 등록되어 있어야 합니다.
 ```yaml
 arm_controller:
   type: effort_controllers/JointGroupEffortController #이 플러그인 클래스를 찾아 로드!
@@ -207,3 +207,25 @@ arm_controller:
     joint1: {p: 50.0, i: 0.1, d: 1.0}
     joint2: {p: 60.0, i: 0.1, d: 1.5}
 ```
+
+## Helper scripts
+다음은 ros2_control 패키지에 포함된 파이썬 실행 파일들(유틸리티 스크립트) 입니다.
+
+빌드 이후에는 `ros2 run controller_manager spawner <controller_name>`과 같이 단독으로 사용 가능합니다.
+
+There are two scripts to interact with controller manager from launch files:
+
+spawner - loads, configures and start a controller on startup.
+
+unspawner - stops and unloads a controller.
+
+hardware_spawner - activates and configures a hardware component.
+
+```
+ros2 run controller_manager hardware_spawner <hardware_name> --activate # configure + activate
+# 또는 --configure 옵션을 주면 “단계별” 동작 설정이 가능합니다.
+```
+
+## rqt_controller_manager
+
+A GUI tool to interact with the controller manager services to be able to switch the lifecycle states of the controllers as well as the hardware components.
