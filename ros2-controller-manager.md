@@ -215,11 +215,11 @@ arm_controller:
 
 There are two scripts to interact with controller manager from launch files:
 
-spawner - loads, configures and start a controller on startup.
+- `spawner` - loads, configures and start a controller on startup.
 
-unspawner - stops and unloads a controller.
+- `unspawner` - stops and unloads a controller.
 
-hardware_spawner - activates and configures a hardware component.
+- `hardware_spawner` - activates and configures a hardware component.
 
 ```
 ros2 run controller_manager hardware_spawner <hardware_name> --activate # configure + activate
