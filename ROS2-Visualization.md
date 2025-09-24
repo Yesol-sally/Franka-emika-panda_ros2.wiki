@@ -36,10 +36,6 @@ rosbag play <bag 파일이름> --topics <토픽이름1> <토픽이름2> ... // �
 ### launch file에서 rosbag record 하기
 
 ```
-<node pkg="rosbag" type="play" name="rosbag_play" required="true" args="$(find my_pkg)/rosbag/my_bag_record.bag -l --topics /imu/mag /scan /ublox_gps/fix"/>
-```
-
-```
     # rosbag record 명령어 추가
     record = ExecuteProcess(
         cmd=[     
