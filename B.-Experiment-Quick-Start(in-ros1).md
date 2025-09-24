@@ -9,7 +9,7 @@ Franka Emika 실물 로봇 실험을 위한 setting 과정입니다.
 [Official install guide](https://frankarobotics.github.io/docs/installation_linux.html)
 
 
-> **1. Required setting**
+> **1. Setting**
 >   - `Ubuntu 20.04` (설명없음)
 >   - `ros1 noetic`
 >   - `libfranka >= 0.8.0`
@@ -28,7 +28,7 @@ Franka Emika 실물 로봇 실험을 위한 setting 과정입니다.
 <img width="327" height="174" alt="image" src="https://github.com/user-attachments/assets/3fa7c25b-9e18-4383-a1a6-5f03a3fd517b" />
 
 
-# 1) Required setting
+# 1) Setting
 
 Ubuntu 20.04 를 먼저 설치해주세요.
 
@@ -210,9 +210,12 @@ PC 네트워크 설정에서 IPv4를 DHCP가 아닌 **Manual** 로 설정한 뒤
         팬이 완전이 꺼지고 재부팅을 할 수 있기 까지 시간이 소요되기 때문에  컨트롤박스의 전원을 완전히 끈 뒤, 1분 이상 기다리시고 전원 켜셔야합니다.
 
         
-### Step 5. setting에서 activate확인하고 unlock(그림으로 표시된) 버튼 누르면 준비된 상태로 변환되어 파란불빛으로 바뀜
+### Step 5. 작동확인
 
-### Step 6. 웹페이지 내에 간단한 작동을 클릭만으로 적용해볼 수 있습니다.
+- 웹페이지 내에 간단한 작동을 클릭만으로 적용해볼 수 있습니다.
+
+- setting에서 activate확인하고 unlock(그림으로 표시된) 버튼 누르면 준비된 상태로 변환되어 파란불빛으로 바뀜
+
 
 
 # 2. Connect ros1 <-> libfranka
