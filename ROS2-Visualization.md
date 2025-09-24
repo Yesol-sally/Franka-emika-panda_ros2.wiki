@@ -5,7 +5,7 @@ https://moveit.picknik.ai/main/index.html
 
 # rosbag
 
-rosbag은 퍼블리시 한 토픽이나 서비스, 액션의 값을 record 해주는 기능이라고 보면 된다.
+rosbag은 퍼블리시 한 topic 값을 record 해주는 기능이라고 보면 된다.
 
 그리고 record 한 값을 다시 play (재생)할 수도 있다.
 
@@ -78,6 +78,11 @@ $ rostopic echo -b [bag 파일 이름] -p [토픽 이름] > [csv파일 이름] &
 
 (예) rostopic echo -b my_bag_record -p /imu/mag > mag_data.csv
 ```
+
+### bagfile plot 예시
+
+- 파일 이름: `mybag_file.bag`, `mybag_file.csv`
+- 토픽 이름: `/position`, `/time`
 
 
 # rqt
