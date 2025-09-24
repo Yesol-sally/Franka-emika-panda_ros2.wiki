@@ -70,13 +70,13 @@ $ rostopic echo -b [bag 파일 이름] -p [토픽 이름] > [csv파일 이름] &
 (예) rostopic echo -b my_bag_record -p /imu/mag > mag_data.csv
 ```
 
-## bagfile plot 예시
+## (python)bagfile plot 예시
 
 - 파일 이름: `mybag_file.bag`, `mybag_file.csv`
 - 토픽 이름: `/position`, `/time`
 
 ### .bag
-```
+```python
 import rosbag
 import matplotlib.pyplot as plt
 
@@ -103,7 +103,7 @@ plt.show()
 
 
 ### .csv
-```
+```python
 import pandas as pd
 import matplotlib.pyplot as plt
 
@@ -120,7 +120,7 @@ plt.title("Plot from CSV")
 plt.show()
 ```
 
-# rqt
+# RQt
 rqt는 플러그인 형태로 인터페이스를 구현가능한 GUI 프레임워크로, 종합 GUI 툴박스이다.
 
 대표적으로 rqt_graph,  Topic Monitor 를 많이 사용하고 기능은 매우 다양하다.
