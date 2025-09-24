@@ -1,8 +1,3 @@
-# MoveIt2
-이 문서는 공식 사이트의 내용을 기반으로 합니다.
-
-https://moveit.picknik.ai/main/index.html
-
 # rosbag
 
 rosbag은 퍼블리시 한 topic 값을 record 해주는 기능이라고 보면 된다.
@@ -123,3 +118,7 @@ rqt_topic
 
 또는 직접 alias를 지정해서 단축 명령어를 사용할수도 있다.
 
+# MoveIt2
+이 문서는 공식 사이트의 내용을 기반으로 합니다.
+
+https://moveit.picknik.ai/main/index.html
