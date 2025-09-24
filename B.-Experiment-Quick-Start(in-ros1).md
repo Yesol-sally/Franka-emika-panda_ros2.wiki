@@ -15,18 +15,18 @@ Franka Emika 실물 로봇 실험을 위한 setting 과정입니다.
 
 [Official install guide](https://frankarobotics.github.io/docs/installation_linux.html)
 
-**0. Setting**
+**1. Setting**
   - `Ubuntu 20.04`
   - `ros1 noetic`
   - `libfranka >= 0.8.0`
   - `kernel 5.9.1`
 
-**1. Getting started(작동확인)**
+**2. Getting started(작동확인)**
 
-**2. Connect ros1 <-> libfranka**
+**3. Connect ros1 <-> libfranka**
 
 
-# 0) Setting
+# 1) Setting
 
 Ubuntu 20.04 를 먼저 설치해주세요.
 
@@ -177,8 +177,41 @@ cat /sys/kernel/realtime  # → 1 이 나오면 RT 모드 활성화 되어있는
 ```
 
 
-# 2. Getting started(작동확인)
+# 1. Getting started(작동확인)
+
+### Step 1. PC와 control box 를 랜선으로 연결
+
+(FE robot WEB PAGE에서만 사용 시 LAN을 PC와 로봇팔 간에 연결해도 되지만, ROS환경이나 API 사용하려면 control box와 연결해야 함)
+
+### Step 2. PC 네트워크 설정
+
+PC 네트워크 설정에서 IPv4를 DHCP가 아닌 **Manual** 로 설정한 뒤, **`172.16.0.1`** 로 설정
+
+172.16.0.x 로 설정해주셔야 합니다. (x는 2를 제외한 수)
+
+### Step 3. 웹페이지 **`https://172.16.0.2`** 접속. 
+
+(**보안 인증서 경고가 나타나면, 무시하고 접속(예: "고급" → "계속 진행"))
+
+### Step 4. 아이디와 비밀번호 입력하여 접속.
+
+        로봇 팔 IP : 192.168.0.1
+        
+        로봇 컨트롤박스 IP : 172.16.0.2
+        
+        Web Page ID : [연구실 notion 확인]
+        
+        Web Page PW : [연구실 notion 확인]
+        
+        해당 ID 와 PW는 로봇 팔과 컨트롤박스 동일하며, 웹 페이지 접속 후 USERS에서 추가 및 변경 가능합니다.
+        
+        팬이 완전이 꺼지고 재부팅을 할 수 있기 까지 시간이 소요되기 때문에  컨트롤박스의 전원을 완전히 끈 뒤, 1분 이상 기다리시고 전원 켜셔야합니다.
+
+        
+5. setting에서 activate확인하고 unlock(그림으로 표시된) 버튼 누르면 준비된 상태로 변환되어 파란불빛으로 바뀜
+
+6. 웹페이지 내에 간단한 작동을 클릭만으로 적용해볼 수 있습니다.
+
+# 2. Connect ros1 <-> libfranka
 
 
-
-# 3. Connect ros1 <-> libfranka
